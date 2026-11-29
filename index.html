@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Một Ngày Làm Chuyên Viên Tài Chính – Ngân Hàng (FinCareer Simulator)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
+        :root {
+            --navy-deep: #0f2547;
+            --navy-mid: #1a3a6c;
+            --emerald-pro: #059669;
+            --emerald-light: #d1fae5;
+            --gold-accent: #d97706;
+            --gold-soft: #fef3c7;
+            --bg-canvas: #f3f6fb;
+            --text-main: #0f172a;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Thanh trượt tùy chỉnh mượt mà cho mini-game Phân bổ tài sản */
+        input[type="range"].fin-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].fin-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--navy-deep);
+            border: 3px solid #f59e0b;
+            box-shadow: 0 2px 6px rgba(15, 37, 71, 0.35);
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+
+        input[type="range"].fin-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.14);
+        }
+
+        /* Hiệu ứng chuyển cảnh nhẹ nhàng */
+        .fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Nút bấm tương tác tối ưu cho cả máy chiếu chuột và điện thoại cảm ứng */
+        .btn-press {
+            transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+        .btn-press:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-slate-900">
+
+    <!-- =========================================================================
+         1. THANH ĐIỀU HƯỚNG & CHỈ SỐ NĂNG LỰC THỜI GIAN THỰC (TOP HUD)
+         ========================================================================= -->
+    <header class="bg-[#0f2547] text-white shadow-lg sticky top-0 z-30 border-b-2 border-amber-400">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <!-- Logo & Tên chương trình -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-xl font-extrabold text-[#0f2547] shadow">
+                    ₫
+                </div>
+                <div>
+                    <div class="font-extrabold text-sm sm:text-base tracking-wide text-amber-300 leading-tight">
+                        FINCAREER SIMULATOR
+                    </div>
+                    <div class="text-xs text-slate-200 font-medium hidden sm:block">
+                        Một Ngày Làm Chuyên Viên Tài Chính – Ngân Hàng
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 Chỉ số năng lực thời gian thực (Hiện khi đang chơi hoặc ở màn tổng kết) -->
+            <div id="hudStatsBar" class="hidden flex-wrap items-center gap-2 sm:gap-3 bg-[#17335e] px-3 py-1.5 rounded-xl border border-blue-400/30 text-xs sm:text-sm">
+                <div class="flex items-center gap-1" title="Tư duy Phân tích & Số liệu">
+                    <span>📊</span>
+                    <span class="hidden md:inline text-slate-300">Phân tích:</span>
+                    <b id="statLogic" class="mono text-sky-300">50</b>
+                </div>
+                <span class="text-slate-500">|</span>
+                <div class="flex items-center gap-1" title="Kiểm soát Rủi ro & Tuân thủ">
+                    <span>🛡️</span>
+                    <span class="hidden md:inline text-slate-300">Rủi ro:</span>
+                    <b id="statRisk" class="mono text-emerald-300">50</b>
+                </div>
+                <span class="text-slate-500">|</span>
+                <div class="flex items-center gap-1" title="Kỹ năng Giao tiếp & Thấu hiểu Khách hàng">
+                    <span>🤝</span>
+                    <span class="hidden md:inline text-slate-300">Giao tiếp:</span>
+                    <b id="statEq" class="mono text-amber-300">50</b>
+                </div>
+                <span class="text-slate-500">|</span>
+                <div class="flex items-center gap-1" title="Đạo đức Nghề nghiệp & Uy tín">
+                    <span>⚖️</span>
+                    <span class="hidden md:inline text-slate-300">Đạo đức:</span>
+                    <b id="statEthics" class="mono text-rose-300">50</b>
+                </div>
+            </div>
+
+            <!-- Các nút tiện ích nhanh -->
+            <div class="flex items-center gap-2">
+                <button onclick="openGuideModal()" class="btn-press bg-amber-500 hover:bg-amber-400 text-[#0f2547] font-bold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow">
+                    <span>🎓</span>
+                    <span>Cẩm Nang Lớp 12</span>
+                </button>
+                <button id="btnAudioToggle" onclick="toggleAudio()" class="btn-press bg-[#1a3a6c] hover:bg-[#244c8a] border border-slate-500 text-white p-2 rounded-xl text-sm" title="Bật/Tắt Âm Thanh">
+                    🔊
+                </button>
+                <button id="btnHomeQuick" onclick="goHomeScreen()" class="hidden btn-press bg-[#1a3a6c] hover:bg-[#244c8a] border border-slate-500 text-white px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold" title="Về Màn Hình Chọn Vai Trò">
+                    🏠 Đổi Vai Trò
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================================
+         2. NỘI DUNG CHÍNH (CONTAINER CHUYỂN ĐỔI CÁC MÀN HÌNH)
+         ========================================================================= -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 flex flex-col justify-center">
+
+        <!-- MÀN HÌNH 1: KHỞI ĐẦU & CHỌN VAI TRÒ NGHỀ NGHIỆP -->
+        <section id="screenWelcome" class="fade-in space-y-6">
+            <!-- Hero Banner Hướng nghiệp -->
+            <div class="bg-white rounded-3xl shadow-md border border-slate-200 p-5 sm:p-8 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-44 h-44 bg-emerald-500/10 rounded-full -mr-14 -mt-14 pointer-events-none"></div>
+                <div class="absolute bottom-0 left-0 w-36 h-36 bg-amber-500/10 rounded-full -ml-12 -mb-12 pointer-events-none"></div>
+
+                <div class="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full mb-3">
+                    <span>✨ CHƯƠNG TRÌNH TRẢI NGHIỆM HƯỚNG NGHIỆP THPT</span>
+                </div>
+
+                <h1 class="text-2xl sm:text-4xl font-extrabold text-[#0f2547] leading-tight">
+                    MỘT NGÀY LÀM CHUYÊN VIÊN TÀI CHÍNH – NGÂN HÀNG
+                </h1>
+                <p class="mt-3 text-slate-600 text-base sm:text-lg max-w-3xl leading-relaxed">
+                    Bạn có phù hợp với ngành <b class="text-[#0f2547]">Tài chính – Ngân hàng</b>? Hãy trải nghiệm thực tế <b class="text-emerald-700">3 vị trí cốt lõi</b> ngay hôm nay trước khi đặt bút chọn nguyện vọng đại học!
+                </p>
+
+                <!-- Ô nhập tên học sinh & Tiến độ hoàn thành -->
+                <div class="mt-5 pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+                        <label for="studentNameInput" class="font-bold text-slate-700 text-sm sm:text-base whitespace-nowrap">
+                            👤 Tên của bạn (Sĩ tử 12):
+                        </label>
+                        <input id="studentNameInput" type="text" placeholder="Ví dụ: Nguyễn Minh Anh - 12A1" maxlength="35"
+                            class="w-full sm:max-w-xs px-4 py-2.5 rounded-xl border-2 border-slate-300 focus:border-[#0f2547] focus:outline-none font-semibold text-slate-800 bg-slate-50">
+                    </div>
+
+                    <div id="overallProgressBadge" class="bg-amber-50 border border-amber-300 text-amber-900 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2">
+                        <span>🏅 Đã trải nghiệm:</span>
+                        <span id="completedRolesCount" class="mono text-base text-[#0f2547]">0/3</span>
+                        <span>vị trí</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Thẻ Vai Trò Nghề Nghiệp -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <!-- Vai trò 1 -->
+                <div class="bg-white rounded-3xl shadow-md border-2 border-slate-200 hover:border-emerald-500 transition-all p-5 sm:p-6 flex flex-col justify-between relative">
+                    <div id="badgeRole0" class="hidden absolute top-4 right-4 bg-emerald-100 text-emerald-800 font-bold text-xs px-2.5 py-1 rounded-full">
+                        ✅ Đã hoàn thành
+                    </div>
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-blue-100 text-[#0f2547] flex items-center justify-center text-2xl mb-4 font-bold">
+                            🏦
+                        </div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
+                            Ngân hàng Thương mại
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-[#0f2547] leading-snug">
+                            1. Chuyên viên Quan hệ Khách hàng & Thẩm định Tín dụng
+                        </h2>
+                        <p class="mt-2.5 text-sm text-slate-600 leading-relaxed">
+                            Tiếp xúc khách hàng vay vốn, soi sao kê dòng tiền thực tế, tính toán tỷ lệ nợ (DTI) và giữ vững rào chắn kiểm soát nợ xấu trước cám dỗ KPI.
+                        </p>
+                        <div class="mt-4 flex flex-wrap gap-1.5 text-xs font-semibold">
+                            <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">Soi hồ sơ CIC</span>
+                            <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">Giao tiếp & Đàm phán</span>
+                        </div>
+                    </div>
+                    <button onclick="startRole(0)" class="btn-press mt-6 w-full bg-[#0f2547] hover:bg-[#1a3a6c] text-white font-bold py-3 px-4 rounded-xl text-sm sm:text-base shadow flex items-center justify-center gap-2">
+                        <span>Trải nghiệm vị trí này</span>
+                        <span>→</span>
+                    </button>
+                </div>
+
+                <!-- Vai trò 2 -->
+                <div class="bg-white rounded-3xl shadow-md border-2 border-slate-200 hover:border-emerald-500 transition-all p-5 sm:p-6 flex flex-col justify-between relative">
+                    <div id="badgeRole1" class="hidden absolute top-4 right-4 bg-emerald-100 text-emerald-800 font-bold text-xs px-2.5 py-1 rounded-full">
+                        ✅ Đã hoàn thành
+                    </div>
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-2xl mb-4 font-bold">
+                            💎
+                        </div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
+                            Wealth Management
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-[#0f2547] leading-snug">
+                            2. Chuyên viên Tư vấn Tài chính Cá nhân & Quản lý Gia sản
+                        </h2>
+                        <p class="mt-2.5 text-sm text-slate-600 leading-relaxed">
+                            Lắng nghe mục tiêu tài chính của từng gia đình, thiết kế danh mục phân bổ 500 triệu đồng tối ưu theo khẩu vị rủi ro và bảo vệ khách hàng khỏi bẫy lừa đảo.
+                        </p>
+                        <div class="mt-4 flex flex-wrap gap-1.5 text-xs font-semibold">
+                            <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">Phân bổ tài sản</span>
+                            <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">Tâm lý & Đạo đức</span>
+                        </div>
+                    </div>
+                    <button onclick="startRole(1)" class="btn-press mt-6 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-sm sm:text-base shadow flex items-center justify-center gap-2">
+                        <span>Trải nghiệm vị trí này</span>
+                        <span>→</span>
+                    </button>
+                </div>
+
+                <!-- Vai trò 3 -->
+                <div class="bg-white rounded-3xl shadow-md border-2 border-slate-200 hover:border-emerald-500 transition-all p-5 sm:p-6 flex flex-col justify-between relative">
+                    <div id="badgeRole2" class="hidden absolute top-4 right-4 bg-emerald-100 text-emerald-800 font-bold text-xs px-2.5 py-1 rounded-full">
+                        ✅ Đã hoàn thành
+                    </div>
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-2xl mb-4 font-bold">
+                            📈
+                        </div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-1">
+                            Investment Banking / Corporate Finance
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-[#0f2547] leading-snug">
+                            3. Chuyên viên Phân tích Đầu tư & Tài chính Doanh nghiệp
+                        </h2>
+                        <p class="mt-2.5 text-sm text-slate-600 leading-relaxed">
+                            Đọc vị báo cáo tài chính startup, bóc tách hiện tượng "lãi trên sổ nhưng cạn tiền mặt", định giá dự án mở rộng nhà máy và tư vấn gọi vốn chiến lược.
+                        </p>
+                        <div class="mt-4 flex flex-wrap gap-1.5 text-xs font-semibold">
+                            <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">Bắt mạch dòng tiền</span>
+                            <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">Tư duy chiến lược</span>
+                        </div>
+                    </div>
+                    <button onclick="startRole(2)" class="btn-press mt-6 w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-4 rounded-xl text-sm sm:text-base shadow flex items-center justify-center gap-2">
+                        <span>Trải nghiệm vị trí này</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh hành động nhanh mở Hồ sơ tổng kết nếu đã chơi ít nhất 1 vai trò -->
+            <div id="quickSummaryBanner" class="hidden bg-[#0f2547] text-white rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 shadow">
+                <div class="text-sm sm:text-base">
+                    🎯 Bạn đã có dữ liệu đánh giá năng lực! Xem ngay <b>Biểu đồ Radar</b> & <b>Gợi ý ngành học</b> của bạn.
+                </div>
+                <button onclick="showSummaryScreen()" class="btn-press bg-amber-400 hover:bg-amber-300 text-[#0f2547] font-extrabold px-5 py-2.5 rounded-xl text-sm whitespace-nowrap">
+                    📊 Xem Hồ Sơ Năng Lực
+                </button>
+            </div>
+        </section>
+
+        <!-- MÀN HÌNH 2: KHÔNG GIAN LÀM VIỆC & XỬ LÝ TÌNH HUỐNG TƯƠNG TÁC -->
+        <section id="screenGameplay" class="hidden fade-in space-y-4">
+            <!-- Thanh tiêu đề vai trò & tiến trình 4 tình huống -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div id="gpRoleSubtitle" class="text-xs font-bold uppercase tracking-wider text-emerald-700">VAI TRÒ 1</div>
+                    <div id="gpRoleTitle" class="text-base sm:text-lg font-extrabold text-[#0f2547]">Chuyên viên Quan hệ Khách hàng</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs sm:text-sm font-semibold text-slate-500">Tình huống:</span>
+                    <div id="stepDots" class="flex items-center gap-1.5"></div>
+                </div>
+            </div>
+
+            <!-- Khung nội dung tình huống chính -->
+            <div id="scenarioCard" class="bg-white rounded-3xl shadow-md border border-slate-200 p-5 sm:p-7 space-y-5">
+                <!-- Nội dung động được render bởi JavaScript -->
+            </div>
+        </section>
+
+        <!-- MÀN HÌNH 3: TỔNG KẾT NĂNG LỰC (RADAR CHART) & CẨM NANG TUYỂN SINH LỚP 12 -->
+        <section id="screenSummary" class="hidden fade-in space-y-6">
+            <div class="bg-white rounded-3xl shadow-md border border-slate-200 p-5 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                    <div>
+                        <span class="bg-amber-100 text-amber-800 font-bold text-xs px-3 py-1 rounded-full">
+                            📋 BÁO CÁO ĐÁNH GIÁ HƯỚNG NGHIỆP CÁ NHÂN
+                        </span>
+                        <h2 id="summaryStudentHeadline" class="text-2xl sm:text-3xl font-extrabold text-[#0f2547] mt-2">
+                            Hồ Sơ Năng Lực Tài Chính – Ngân Hàng
+                        </h2>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="goHomeScreen()" class="btn-press bg-[#0f2547] hover:bg-[#1a3a6c] text-white font-bold px-4 py-2.5 rounded-xl text-sm">
+                            🔄 Chơi Vai Trò Khác
+                        </button>
+                        <button onclick="resetAllProgress()" class="btn-press bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2.5 rounded-xl text-sm">
+                            ↺ Chơi Lại Từ Đầu
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab chuyển đổi trong màn hình Tổng kết -->
+                <div class="flex gap-2 mt-5 border-b border-slate-200 pb-3 overflow-x-auto">
+                    <button id="tabBtnProfile" onclick="switchSummaryTab('profile')" class="btn-press bg-[#0f2547] text-white font-bold px-4 py-2 rounded-xl text-sm whitespace-nowrap">
+                        📊 Biểu Đồ Radar & Danh Hiệu
+                    </button>
+                    <button id="tabBtnGuide" onclick="switchSummaryTab('guide')" class="btn-press bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold px-4 py-2 rounded-xl text-sm whitespace-nowrap">
+                        🎓 Góc Giải Đáp Cho Sĩ Tử Lớp 12
+                    </button>
+                </div>
+
+                <!-- TAB A: BIỂU ĐỒ RADAR & PHÂN TÍCH PHÙ HỢP NGHỀ -->
+                <div id="summaryTabProfile" class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- Cột trái: Canvas 2D Biểu đồ Radar -->
+                    <div class="lg:col-span-5 bg-slate-50 rounded-2xl border border-slate-200 p-4 flex flex-col items-center">
+                        <div class="text-sm font-bold text-[#0f2547] mb-2">Biểu Đồ 4 Trụ Cột Năng Lực</div>
+                        <canvas id="radarCanvas" class="w-full max-w-[320px] aspect-square"></canvas>
+                        <div class="text-xs text-slate-500 mt-2 text-center">
+                            Thang điểm chuẩn hóa từ 0 đến 100 điểm
+                        </div>
+                    </div>
+
+                    <!-- Cột phải: Danh hiệu & Lời khuyên chọn chuyên ngành -->
+                    <div class="lg:col-span-7 space-y-4">
+                        <div class="bg-gradient-to-r from-[#0f2547] to-[#1a3a6c] text-white rounded-2xl p-5 shadow">
+                            <div class="text-xs uppercase tracking-wider text-amber-300 font-bold">
+                                DANH HIỆU NGHỀ NGHIỆP CỦA BẠN
+                            </div>
+                            <div id="finalRankTitle" class="text-xl sm:text-2xl font-extrabold mt-1 text-white">
+                                🛡️ NHÀ THẨM ĐỊNH THÉP
+                            </div>
+                            <p id="finalRankDesc" class="mt-2 text-sm text-slate-200 leading-relaxed">
+                                Bạn sở hữu tư duy logic sắc bén và khả năng kiểm soát rủi ro tuyệt vời.
+                            </p>
+                        </div>
+
+                        <!-- Chi tiết 4 chỉ số -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="finalStatsCards"></div>
+
+                        <!-- Gợi ý chuyên ngành đại học phù hợp nhất -->
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+                            <div class="font-extrabold text-emerald-900 text-sm sm:text-base flex items-center gap-1.5">
+                                <span>🧭 Gợi ý chuyên ngành đại học phù hợp nhất với tố chất của bạn:</span>
+                            </div>
+                            <p id="recommendedMajorText" class="mt-1.5 text-sm text-emerald-950 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB B: GÓC GIẢI ĐÁP CHO SĨ TỬ LỚP 12 -->
+                <div id="summaryTabGuide" class="hidden mt-6 space-y-5">
+                    <!-- Nội dung cẩm nang tuyển sinh được render dùng chung -->
+                    <div id="inlineGuideContent"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================================
+         3. MODAL HỘP THOẠI "GÓC NHÌN CHUYÊN GIA HƯỚNG NGHIỆP" SAU MỖI TÌNH HUỐNG
+         ========================================================================= -->
+    <div id="feedbackModal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl border-2 border-[#0f2547] max-h-[90vh] overflow-y-auto fade-in space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div id="fbOutcomeBadge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-extrabold text-sm bg-emerald-100 text-emerald-800">
+                    ✅ QUYẾT ĐỊNH CHÍNH XÁC
+                </div>
+                <div id="fbScoreDeltas" class="flex flex-wrap gap-1.5 text-xs font-bold mono"></div>
+            </div>
+
+            <h3 id="fbHeadline" class="text-lg sm:text-xl font-extrabold text-[#0f2547]">
+                Phân tích quyết định của bạn
+            </h3>
+
+            <p id="fbExplanation" class="text-sm sm:text-base text-slate-700 leading-relaxed"></p>
+
+            <!-- Hộp giải mã thuật ngữ & thực tế nghề nghiệp cho học sinh lớp 12 -->
+            <div class="bg-amber-50 border-l-4 border-amber-500 rounded-r-2xl p-4 space-y-2">
+                <div class="font-extrabold text-amber-900 text-sm flex items-center gap-1.5">
+                    <span>💡 GÓC NHÌN CHUYÊN GIA HƯỚNG NGHIỆP (DÀNH CHO LỚP 12)</span>
+                </div>
+                <div id="fbTermBox" class="text-xs sm:text-sm text-slate-800 leading-relaxed"></div>
+                <div id="fbRealityBox" class="text-xs sm:text-sm text-slate-700 pt-1.5 border-t border-amber-200/80 leading-relaxed"></div>
+            </div>
+
+            <div class="pt-2 flex justify-end">
+                <button id="btnNextScenario" onclick="nextScenarioStep()" class="btn-press bg-[#0f2547] hover:bg-[#1a3a6c] text-white font-bold px-6 py-3 rounded-xl text-sm sm:text-base shadow">
+                    Tiếp tục tình huống tiếp theo →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         4. MODAL CẨM NANG TUYỂN SINH & HƯỚNG NGHIỆP LỚP 12 (MỞ NHANH TỪ HEADER)
+         ========================================================================= -->
+    <div id="guideModal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full p-5 sm:p-7 shadow-2xl border-2 border-amber-400 max-h-[90vh] overflow-y-auto fade-in space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h2 class="text-xl sm:text-2xl font-extrabold text-[#0f2547] flex items-center gap-2">
+                    <span>🎓 CẨM NANG NGÀNH TÀI CHÍNH – NGÂN HÀNG CHO SĨ TỬ 12</span>
+                </h2>
+                <button onclick="closeGuideModal()" class="btn-press bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold w-9 h-9 rounded-full flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+            <div id="modalGuideContent"></div>
+            <div class="flex justify-end pt-2">
+                <button onclick="closeGuideModal()" class="btn-press bg-[#0f2547] text-white font-bold px-5 py-2.5 rounded-xl text-sm">
+                    Đã hiểu, quay lại trải nghiệm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. HỆ THỐNG ÂM THANH PHẢN HỒI CHUYÊN NGHIỆP (WEB AUDIO API)
+         * ============================================================================
+         */
+        class CareerAudio {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playClick() {
+                if (!this.enabled) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(620, now);
+                osc.frequency.exponentialRampToValueAtTime(420, now + 0.045);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.055);
+            }
+
+            playSuccess() {
+                if (!this.enabled) return;
+                this.init();
+                const notes = [587.33, 880]; // D5 -> A5 tiếng ting thanh lịch
+                notes.forEach((freq, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.07;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                });
+            }
+
+            playWarning() {
+                if (!this.enabled) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.linearRampToValueAtTime(175, now + 0.22);
+                gain.gain.setValueAtTime(0.09, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+
+            playFanfare() {
+                if (!this.enabled) return;
+                this.init();
+                const chord = [523.25, 659.25, 783.99, 1046.50];
+                chord.forEach((freq, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.08;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.46);
+                });
+            }
+        }
+
+        const audio = new CareerAudio();
+
+        function toggleAudio() {
+            audio.enabled = !audio.enabled;
+            document.getElementById('btnAudioToggle').textContent = audio.enabled ? '🔊' : '🔇';
+            if (audio.enabled) audio.playClick();
+        }
+
+        /**
+         * ============================================================================
+         * 2. CƠ SỞ DỮ LIỆU 3 VAI TRÒ & 12 TÌNH HUỐNG THỰC TẾ NGÀNH TÀI CHÍNH - NGÂN HÀNG
+         * ============================================================================
+         */
+        const ROLES_DATA = [
+            // =========================================================================
+            // VAI TRÒ 1: CHUYÊN VIÊN QUAN HỆ KHÁCH HÀNG & THẨM ĐỊNH TÍN DỤNG
+            // =========================================================================
+            {
+                id: 0,
+                subtitle: 'VAI TRÒ 1 • NGÂN HÀNG THƯƠNG MẠI',
+                title: 'Chuyên viên Quan hệ Khách hàng & Thẩm định Tín dụng',
+                scenarios: [
+                    {
+                        type: 'DOSSIER', // Dạng 1: Hồ sơ khách hàng tương tác có manh mối ẩn
+                        stepTitle: 'Tình huống 1/4: Soi Hồ Sơ Vay Mua Xe Ô Tô Chạy Dịch Vụ',
+                        context: 'Anh Trần Hoàng Nam (29 tuổi) nộp hồ sơ vay 450 triệu đồng (trả góp 8,5 triệu/tháng) để mua xe chạy dịch vụ công nghệ. Bề ngoài hồ sơ trông rất đẹp, nhưng trước khi ký duyệt, bạn hãy bấm kiểm tra kỹ 3 tài liệu bên dưới!',
+                        profile: {
+                            name: 'Trần Hoàng Nam (29 tuổi)',
+                            job: 'Nhân viên kinh doanh & Tài xế công nghệ',
+                            declaredIncome: '25.000.000 đ/tháng (khai trên đơn)',
+                            loanRequest: '450.000.000 đ (Góp 8,5 triệu/tháng)',
+                            collateral: 'Chính chiếc xe ô tô dự định mua'
+                        },
+                        clues: [
+                            {
+                                id: 'cic',
+                                label: '🔍 Tra cứu Lịch sử Tín dụng (CIC)',
+                                revealedText: 'CIC Nhóm 1 (Chưa từng nợ xấu), nhưng đang có 2 khoản vay tiêu dùng tại công ty tài chính phải trả góp 6,5 triệu/tháng.'
+                            },
+                            {
+                                id: 'bank_stmt',
+                                label: '📄 Soi Sao kê Lương 6 tháng gần nhất',
+                                revealedText: 'Lương chuyển khoản thực nhận chỉ là 14 triệu/tháng (11 triệu còn lại là tiền mặt tự khai không có chứng từ chứng minh).'
+                            },
+                            {
+                                id: 'dti_calc',
+                                label: '🧮 Tính Tỷ lệ Nợ trên Thu nhập (DTI)',
+                                revealedText: 'Tổng trả nợ hàng tháng = 6,5 tr (nợ cũ) + 8,5 tr (nợ mới) = 15 triệu/tháng. Chia cho thu nhập chứng minh được (14 tr) => DTI = 107% (Vượt xa ngưỡng an toàn 50-60% của ngân hàng!).'
+                            }
+                        ],
+                        question: 'Sau khi kiểm tra các tài liệu trên, bạn đưa ra quyết định nào?',
+                        options: [
+                            {
+                                text: 'A. Duyệt vay ngay 450 triệu vì CIC anh Nam đang ở Nhóm 1 (chưa từng nợ xấu).',
+                                isOptimal: false,
+                                deltas: { logic: -8, risk: -15, eq: +2, ethics: -4 },
+                                headline: 'Rủi ro nợ xấu cực cao!',
+                                explanation: 'CIC đẹp trong quá khứ không đảm bảo khả năng trả nợ trong tương lai khi tổng nghĩa vụ trả nợ (15 triệu/tháng) đã vượt quá cả thu nhập thực nhận chứng minh được (14 triệu/tháng).',
+                                term: '📘 Thuật ngữ DTI (Debt-to-Income): Tỷ lệ tổng tiền trả nợ hàng tháng chia cho thu nhập thực tế. Ngân hàng thường yêu cầu DTI dưới 50%–60% để khách hàng còn tiền trang trải sinh hoạt.',
+                                reality: '💼 Thực tế nghề nghiệp: Nếu duyệt ẩu hồ sơ này để chạy doanh số, 6 tháng sau khách mất khả năng trả nợ, chính chuyên viên tín dụng sẽ bị phạt KPI và phải đi thu hồi nợ.'
+                            },
+                            {
+                                text: 'B. Từ chối thẳng thừng và trả hồ sơ ngay lập tức vì khách khai khống thu nhập.',
+                                isOptimal: false,
+                                deltas: { logic: +6, risk: +10, eq: -10, ethics: +4 },
+                                headline: 'An toàn rủi ro nhưng thiếu khéo léo trong tư vấn!',
+                                explanation: 'Bạn đã phát hiện đúng rủi ro DTI vượt ngưỡng 107%, nhưng cách từ chối cứng nhắc làm mất đi một khách hàng thiện chí có thể điều chỉnh phương án vay phù hợp hơn.',
+                                term: '📘 Thuật ngữ CIC (Trung tâm Thông tin Tín dụng Quốc gia): Hệ thống lưu trữ toàn bộ lịch sử vay và trả nợ của công dân tại các ngân hàng/tổ chức tài chính Việt Nam.',
+                                reality: '💼 Thực tế nghề nghiệp: Chuyên viên Quan hệ Khách hàng giỏi không chỉ biết nói "Không", mà biết tái cấu trúc khoản vay để giúp khách hàng vừa đạt mục tiêu vừa an toàn.'
+                            },
+                            {
+                                text: 'C. Tư vấn giảm hạn mức vay xuống 250 triệu (hoặc bổ sung người đồng trả nợ có thu nhập chứng minh) để đưa DTI về mức an toàn ≤ 55%.',
+                                isOptimal: true,
+                                deltas: { logic: +14, risk: +14, eq: +12, ethics: +8 },
+                                headline: 'Xuất sắc! Giải pháp "Win-Win" chuẩn chuyên gia tín dụng!',
+                                explanation: 'Bạn vừa bảo vệ ngân hàng khỏi rủi ro quá tải nợ (đưa DTI về ngưỡng an toàn), vừa giữ được mối quan hệ tốt đẹp bằng giải pháp tài chính khả thi cho khách hàng.',
+                                term: '📘 Thuật ngữ Tái cấu trúc khoản vay & DTI: Điều chỉnh số tiền vay, kỳ hạn vay hoặc bổ sung nguồn thu nhập hợp pháp để đảm bảo tỷ lệ trả nợ/thu nhập luôn an toàn.',
+                                reality: '💼 Thực tế nghề nghiệp: Đây chính là giá trị cốt lõi của vị trí Quan hệ Khách hàng: cân bằng giữa tăng trưởng tín dụng và quản trị rủi ro.'
+                            }
+                        ]
+                    },
+                    {
+                        type: 'CHOICE',
+                        stepTitle: 'Tình huống 2/4: Thẩm Định Dự Án Vay Vốn Hộ Kinh Doanh',
+                        context: 'Chị Lan – chủ chuỗi 2 tiệm bánh ngọt đang làm ăn có lãi – muốn vay 800 triệu đồng để mở thêm chi nhánh thứ 3. Khi xuống thực địa thẩm định cơ sở kinh doanh, bạn cần ưu tiên kiểm tra điều gì nhất?',
+                        options: [
+                            {
+                                text: 'A. Chỉ cần chụp ảnh mặt tiền cửa hàng cho đẹp rồi lấy báo cáo doanh thu chị Lan tự ghi tay.',
+                                isOptimal: false,
+                                deltas: { logic: -10, risk: -14, eq: 0, ethics: -6 },
+                                headline: 'Thiếu cơ sở xác thực dòng tiền!',
+                                explanation: 'Sổ sách ghi tay rất dễ bị làm đẹp. Thẩm định thực địa đòi hỏi đối chiếu chéo nhiều nguồn dữ liệu độc lập.',
+                                term: '📘 Thuật ngữ Thẩm định thực địa (Site Visit): Quy trình chuyên viên ngân hàng trực tiếp đến nơi ở hoặc nơi kinh doanh của khách hàng để xác minh hoạt động thực tế.',
+                                reality: '💼 Thực tế nghề nghiệp: Làm ngân hàng không chỉ ngồi văn phòng máy lạnh; bạn sẽ thường xuyên đi thực tế gặp gỡ các chủ doanh nghiệp, tiểu thương để hiểu cách họ kiếm tiền.'
+                            },
+                            {
+                                text: 'B. Đối chiếu hóa đơn nhập nguyên liệu, sao kê máy POS/QR chuyển khoản 3 tháng và lượng khách thực tế tại tiệm.',
+                                isOptimal: true,
+                                deltas: { logic: +15, risk: +14, eq: +8, ethics: +6 },
+                                headline: 'Chuẩn xác! Phương pháp kiểm tra chéo dòng tiền thực!',
+                                explanation: 'Dữ liệu thanh toán QR/POS và hóa đơn đầu vào từ nhà cung cấp là những bằng chứng khách quan nhất phản ánh sức khỏe thật của tiệm bánh.',
+                                term: '📘 Thuật ngữ Dòng tiền hoạt động (Operating Cash Flow): Tiền thực thu từ bán hàng trừ đi tiền thực chi mua nguyên liệu, trả lương, thuê mặt bằng.',
+                                reality: '💼 Thực tế nghề nghiệp: Khả năng "đọc vị" dòng tiền kinh doanh thực tế giúp bạn tư vấn cho các chủ shop quản lý tài chính chuyên nghiệp hơn.'
+                            },
+                            {
+                                text: 'C. Yêu cầu chị Lan thế chấp sổ đỏ căn nhà trị giá 5 tỷ đồng, còn tiệm bánh lời lỗ ra sao không cần quan tâm.',
+                                isOptimal: false,
+                                deltas: { logic: -6, risk: -6, eq: -8, ethics: 0 },
+                                headline: 'Tư duy "trọng tài sản đảm bảo, nhẹ dòng tiền" rất nguy hiểm!',
+                                explanation: 'Ngân hàng cho vay dựa trên nguồn thu trả nợ (dòng tiền), tài sản đảm bảo chỉ là phương án dự phòng cuối cùng. Phát mãi nhà cửa là điều không ngân hàng nào mong muốn.',
+                                term: '📘 Nguyên tắc 5C trong Tín dụng: Character (Tư cách), Capacity (Năng lực trả nợ/Dòng tiền), Capital (Vốn tự có), Collateral (Tài sản đảm bảo), Conditions (Điều kiện kinh tế).',
+                                reality: '💼 Thực tế nghề nghiệp: Trong 5 chữ C, Capacity (Dòng tiền trả nợ) luôn quan trọng hơn Collateral (Tài sản thế chấp).'
+                            }
+                        ]
+                    },
+                    {
+                        type: 'CHOICE',
+                        stepTitle: 'Tình huống 3/4: Xử Lý Khách Hàng Bức Xúc Tại Quầy Giao Dịch',
+                        context: 'Một khách hàng doanh nghiệp lớn gọi điện gay gắt vì lệnh chuyển tiền thanh toán lô hàng xuất khẩu bị hệ thống ngân hàng tạm treo để xác minh theo quy định phòng chống rửa tiền (AML), khiến đối tác nước ngoài giục gấp.',
+                        options: [
+                            {
+                                text: 'A. Tranh cãi lại rằng "Đó là quy định của Nhà nước, anh tự chịu trách nhiệm nếu chuyển muộn".',
+                                isOptimal: false,
+                                deltas: { logic: 0, risk: +4, eq: -15, ethics: 0 },
+                                headline: 'Đúng quy trình nhưng đánh mất khách hàng lớn!',
+                                explanation: 'Thái độ thiếu đồng cảm trong lúc khách hàng đang căng thẳng sẽ khiến họ chuyển toàn bộ dòng tiền sang ngân hàng đối thủ.',
+                                term: '📘 Thuật ngữ AML (Anti-Money Laundering): Hệ thống quy định phòng chống rửa tiền và tài trợ khủng bố mà mọi ngân hàng bắt buộc tuân thủ nghiêm ngặt.',
+                                reality: '💼 Thực tế nghề nghiệp: Kỹ năng giao tiếp khéo léo (EQ) giúp biến một tình huống khủng hoảng thành cơ hội khẳng định sự tận tâm của chuyên viên.'
+                            },
+                            {
+                                text: 'B. Bình tĩnh lắng nghe, xin lỗi vì sự bất tiện, giải thích rõ quy định bảo vệ an toàn giao dịch quốc tế và hướng dẫn khách gửi ngay hợp đồng thương mại qua email để bạn ưu tiên đẩy duyệt trong 30 phút.',
+                                isOptimal: true,
+                                deltas: { logic: +8, risk: +12, eq: +16, ethics: +6 },
+                                headline: 'Xử lý khủng hoảng đẳng cấp chuyên nghiệp!',
+                                explanation: 'Bạn vừa giữ vững kỷ luật tuân thủ pháp luật (không bỏ qua bước xác minh AML), vừa chủ động hỗ trợ tối đa giúp khách hàng kịp tiến độ giao hàng.',
+                                term: '📘 Thuật ngữ KYC & AML: Nhận biết khách hàng (Know Your Customer) và Phòng chống rửa tiền là lá chắn bảo vệ sự an toàn của toàn hệ thống tài chính.',
+                                reality: '💼 Thực tế nghề nghiệp: Chuyên viên giỏi luôn đứng về phía giải pháp để tháo gỡ vướng mắc cho khách hàng trong khuôn khổ pháp luật.'
+                            },
+                            {
+                                text: 'C. Nhờ bộ phận vận hành bỏ qua bước kiểm tra chứng từ để tiền đi ngay cho khách vui.',
+                                isOptimal: false,
+                                deltas: { logic: -6, risk: -18, eq: +4, ethics: -14 },
+                                headline: 'Vi phạm nghiêm trọng quy định Tuân thủ (Compliance)!',
+                                explanation: 'Bỏ qua quy trình AML có thể khiến ngân hàng bị phạt hàng triệu USD và cá nhân nhân viên bị kỷ luật sa thải.',
+                                term: '📘 Thuật ngữ Compliance (Tuân thủ): Bộ phận giám sát mọi hoạt động ngân hàng tuân thủ đúng luật pháp và quy định của Ngân hàng Nhà nước.',
+                                reality: '💼 Thực tế nghề nghiệp: Trong ngành Tài chính - Ngân hàng, tuân thủ quy định là lằn ranh đỏ tuyệt đối không được vượt qua.'
+                            }
+                        ]
+                    },
+                    {
+                        type: 'ETHICS',
+                        stepTitle: 'Tình huống 4/4: Cám Dỗ "Hoa Hồng Ngoài Luồng" Cuối Quý',
+                        context: 'Hôm nay là ngày cuối cùng chốt chỉ tiêu KPI quý. Bạn đang thiếu đúng 2 tỷ đồng doanh số giải ngân để đạt thưởng quý 15 triệu đồng. Một môi giới bất động sản tìm gặp riêng và đề nghị: "Hồ sơ này hơi thiếu giấy tờ chứng minh thu nhập, em lờ đi giúp anh duyệt 3 tỷ, xong việc anh gửi riêng em 30 triệu tiền cảm ơn!"',
+                        options: [
+                            {
+                                text: 'A. Nhận lời vì vừa đủ KPI thưởng quý, lại có thêm 30 triệu tiền mặt.',
+                                isOptimal: false,
+                                deltas: { logic: -8, risk: -20, eq: 0, ethics: -25 },
+                                headline: 'Cảnh báo đỏ: Đánh đổi sự nghiệp vì lợi ích trước mắt!',
+                                explanation: 'Nhận tiền ngoài luồng và làm sai lệch hồ sơ thẩm định là hành vi vi phạm đạo đức nghề nghiệp và pháp luật hình sự trong lĩnh vực ngân hàng.',
+                                term: '📘 Thuật ngữ Rủi ro Đạo đức (Moral Hazard) & Liêm chính: Uy tín cá nhân là tài sản lớn nhất của người làm tài chính; một vết nhơ hồ sơ sẽ đóng sập cánh cửa tại mọi ngân hàng.',
+                                reality: '💼 Thực tế nghề nghiệp: Các ngân hàng đều có bộ phận Kiểm toán nội bộ (Internal Audit) hậu kiểm toàn bộ hồ sơ giải ngân định kỳ.'
+                            },
+                            {
+                                text: 'B. Từ chối thẳng thắn lời đề nghị hoa hồng, yêu cầu khách hàng bổ sung đầy đủ chứng từ hợp pháp theo đúng quy định; chấp nhận có thể chậm KPI tháng này nhưng giữ trọn uy tín nghề nghiệp.',
+                                isOptimal: true,
+                                deltas: { logic: +8, risk: +16, eq: +6, ethics: +22 },
+                                headline: 'Bản lĩnh thép của người làm Tài chính – Ngân hàng!',
+                                explanation: 'Bạn đã vượt qua bài kiểm tra khắc nghiệt nhất của nghề ngân hàng: giữ vững sự liêm chính trước áp lực doanh số và cám dỗ vật chất.',
+                                term: '📘 Chuẩn mực Đạo đức Nghề nghiệp Tài chính: Tính chính trực (Integrity) và Khách quan (Objectivity) luôn được đặt lên hàng đầu trong mọi chứng chỉ quốc tế như CFA.',
+                                reality: '💼 Thực tế nghề nghiệp: Những chuyên viên giữ được sự liêm chính và chất lượng nợ xấu thấp luôn là ứng viên hàng đầu cho vị trí Trưởng phòng và Giám đốc chi nhánh.'
+                            }
+                        ]
+                    }
+                ]
+            },
+
+            // =========================================================================
+            // VAI TRÒ 2: CHUYÊN VIÊN TƯ VẤN TÀI CHÍNH CÁ NHÂN & QUẢN LÝ GIA SẢN
+            // =========================================================================
+            {
+                id: 1,
+                subtitle: 'VAI TRÒ 2 • WEALTH MANAGEMENT',
+                title: 'Chuyên viên Tư vấn Tài chính Cá nhân & Quản lý Gia sản',
+                scenarios: [
+                    {
+                        type: 'ALLOCATION', // Dạng 2: Mini-game Phân bổ Danh mục Tài sản tương tác
+                        stepTitle: 'Tình huống 1/4: Thiết Kế Danh Mục Đầu Tư 500 Triệu Đồng',
+                        context: 'Vợ chồng anh Minh (34 tuổi, có 1 con nhỏ) vừa tích lũy được 500 triệu đồng. Họ muốn số tiền này sinh lời tốt hơn gửi tiết kiệm thông thường trong 5 năm tới để chuẩn bị quỹ học đại học cho con, nhưng không muốn chịu rủi ro mất vốn quá lớn (Khẩu vị rủi ro: Cân bằng - Thận trọng). Hãy kéo các thanh trượt để phân bổ đủ 100% (500 triệu) cho gia đình anh Minh!',
+                        totalAmount: 500, // triệu đồng
+                        buckets: [
+                            { id: 'saving', name: 'Tiền gửi Tiết kiệm & Quỹ dự phòng', color: '#0284c7', hint: 'An toàn tuyệt đối, thanh khoản cao (~5.5%/năm)' },
+                            { id: 'bond', name: 'Trái phiếu Doanh nghiệp đầu ngành', color: '#059669', hint: 'Thu nhập cố định ổn định (~8.5%/năm)' },
+                            { id: 'equity', name: 'Quỹ mở Cổ phiếu tăng trưởng', color: '#d97706', hint: 'Sinh lời dài hạn cao (~13%/năm) nhưng biến động mạnh' },
+                            { id: 'insurance', name: 'Bảo hiểm nhân thọ & Sức khỏe trụ cột', color: '#7c3aed', hint: 'Lá chắn bảo vệ tài chính gia đình trước rủi ro bất ngờ' }
+                        ],
+                        evaluateAllocation: (vals) => {
+                            // Đánh giá danh mục cân bằng lý tưởng: Tiết kiệm 20-35%, Trái phiếu 30-45%, Cổ phiếu 15-30%, Bảo hiểm 5-15%
+                            const { saving, bond, equity, insurance } = vals;
+                            if (equity > 45) {
+                                return {
+                                    isOptimal: false,
+                                    deltas: { logic: +2, risk: -12, eq: -6, ethics: 0 },
+                                    headline: 'Danh mục quá mạo hiểm so với khẩu vị của khách hàng!',
+                                    explanation: `Bạn đã dồn tới ${equity}% (${equity * 5} triệu) vào cổ phiếu biến động mạnh. Nếu thị trường chứng khoán điều chỉnh, quỹ học vấn của con anh Minh sẽ bị ảnh hưởng nặng nề.`,
+                                    term: '📘 Thuật ngữ Asset Allocation (Phân bổ tài sản): Nguyên tắc "không bỏ tất cả trứng vào một giỏ", chia vốn vào các lớp tài sản có mức độ rủi ro khác nhau.',
+                                    reality: '💼 Thực tế nghề nghiệp: Nhà tư vấn gia sản giỏi luôn thiết kế danh mục dựa trên mục tiêu và khả năng chịu rủi ro của khách hàng, chứ không chạy theo lợi nhuận cao nhất.'
+                                };
+                            }
+                            if (insurance < 5) {
+                                return {
+                                    isOptimal: false,
+                                    deltas: { logic: +6, risk: -8, eq: +2, ethics: +2 },
+                                    headline: 'Danh mục khá ổn nhưng thiếu lớp "Bảo vệ nền tảng"!',
+                                    explanation: 'Anh Minh là trụ cột gia đình có con nhỏ nhưng bạn dành dưới 5% cho bảo hiểm/dự phòng y tế. Nếu người trụ cột gặp biến cố sức khỏe, toàn bộ kế hoạch tích lũy có thể bị phá vỡ.',
+                                    term: '📘 Kim tự tháp Tài chính Cá nhân: Tầng đáy luôn là Quỹ khẩn cấp & Bảo hiểm bảo vệ, tầng giữa là Tích lũy an toàn (Tiết kiệm/Trái phiếu), tầng đỉnh mới là Đầu tư tăng trưởng (Cổ phiếu).',
+                                    reality: '💼 Thực tế nghề nghiệp: Xây dựng tài chính cá nhân giống như xây nhà: móng bảo vệ phải vững trước khi xây tầng lầu đầu tư.'
+                                };
+                            }
+                            if (saving >= 15 && saving <= 40 && bond >= 25 && bond <= 50 && equity >= 15 && equity <= 35 && insurance >= 5 && insurance <= 20) {
+                                return {
+                                    isOptimal: true,
+                                    deltas: { logic: +15, risk: +14, eq: +12, ethics: +8 },
+                                    headline: 'Danh mục phân bổ chuẩn mực "Kim Tự Tháp Tài Chính"!',
+                                    explanation: `Tỷ lệ Tiết kiệm ${saving}% - Trái phiếu ${bond}% - Quỹ cổ phiếu ${equity}% - Bảo hiểm ${insurance}% vừa đảm bảo an toàn, có lá chắn bảo vệ gia đình, vừa giúp tiền sinh lời vượt lạm phát sau 5 năm!`,
+                                    term: '📘 Thuật ngữ Khẩu vị rủi ro (Risk Appetite): Mức độ biến động tài sản mà một nhà đầu tư sẵn sàng chấp nhận để đổi lấy kỳ vọng lợi nhuận cao hơn.',
+                                    reality: '💼 Thực tế nghề nghiệp: Quản lý gia sản (Wealth Management) đang là mảng phát triển bùng nổ tại các ngân hàng Việt Nam khi tầng lớp trung lưu ngày càng tăng.'
+                                };
+                            }
+                            return {
+                                isOptimal: false,
+                                deltas: { logic: +5, risk: +4, eq: +4, ethics: +4 },
+                                headline: 'Danh mục an toàn nhưng hiệu suất sinh lời chưa tối ưu!',
+                                explanation: `Bạn để tỷ trọng tiền gửi/bảo hiểm khá cao (${saving + insurance}%), trong khi phần đầu tư tăng trưởng (Trái phiếu + Quỹ cổ phiếu) hơi thấp so với mục tiêu tích lũy 5 năm.`,
+                                term: '📘 Thuật ngữ Lãi suất kép (Compound Interest): Khi đầu tư dài hạn 5-10 năm, việc phân bổ hợp lý 20-30% vào quỹ cổ phiếu/trái phiếu giúp tài sản tăng trưởng vượt trội so với chỉ gửi tiết kiệm.',
+                                reality: '💼 Thực tế nghề nghiệp: Chuyên viên tư vấn cần giúp khách hàng hiểu sự khác biệt giữa "tiết kiệm chống mất giá" và "đầu tư gia tăng tài sản".'
+                            };
+                        }
+                    },
+                    {
+                        type: 'CHOICE',
+                        stepTitle: 'Tình huống 2/4: Bảo Vệ Khách Hàng Lớn Tuổi Trước Cạm Bẫy Lừa Đảo',
+                        context: 'Bác Hùng (67 tuổi, khách hàng gửi tiết kiệm lâu năm) đến quầy yêu cầu rút toàn bộ sổ tiết kiệm 1,2 tỷ đồng chưa đến hạn để chuyển khoản cho một "quỹ đầu tư tiền ảo cam kết lãi suất 30%/tháng, rút gốc bất cứ lúc nào".',
+                        options: [
+                            {
+                                text: 'A. Làm thủ tục tất toán chuyển tiền ngay vì "tiền của khách hàng, khách có quyền tự quyết".',
+                                isOptimal: false,
+                                deltas: { logic: -4, risk: -6, eq: -12, ethics: -16 },
+                                headline: 'Vô cảm trước rủi ro mất trắng tiền dưỡng già của khách!',
+                                explanation: 'Lãi suất 30%/tháng (tương đương 360%/năm) chắc chắn là mô hình lừa đảo đa cấp Ponzi. Nếu nhân viên ngân hàng làm ngơ, bác Hùng sẽ mất toàn bộ số tiền tích cóp cả đời.',
+                                term: '📘 Thuật ngữ Mô hình Ponzi: Hình thức lừa đảo lấy tiền của người tham gia sau trả lãi cao bất thường cho người trước, và sẽ sụp đổ hoàn toàn khi không còn người mới.',
+                                reality: '💼 Thực tế nghề nghiệp: Rất nhiều giao dịch viên và chuyên viên ngân hàng tại Việt Nam đã được tuyên dương vì kịp thời ngăn chặn các vụ lừa đảo chuyển tiền qua mạng.'
+                            },
+                            {
+                                text: 'B. Mời bác Hùng vào phòng tư vấn riêng, nhẹ nhàng phân tích sự phi lý của mức lãi suất 30%/tháng, so sánh với lãi suất ngân hàng chính thống và đề nghị bác gọi điện trao đổi thêm với con cái trước khi quyết định.',
+                                isOptimal: true,
+                                deltas: { logic: +10, risk: +12, eq: +16, ethics: +18 },
+                                headline: 'Tuyệt vời! Tấm lòng và trách nhiệm của người làm Tài chính!',
+                                explanation: 'Bằng sự kiên nhẫn và kiến thức chuyên môn, bạn đã giúp bác Hùng nhận ra dấu hiệu lừa đảo mà không làm bác cảm thấy bị xem thường.',
+                                term: '📘 Quy luật Rủi ro – Lợi nhuận (Risk-Return Tradeoff): Trong tài chính chính thống, lợi nhuận cao luôn đi kèm rủi ro cao. Không bao giờ tồn tại khoản đầu tư "lãi siêu cao mà không có rủi ro".',
+                                reality: '💼 Thực tế nghề nghiệp: Sự tin cậy của khách hàng dành cho ngân hàng được xây dựng từ chính những khoảnh khắc bạn bảo vệ tài sản cho họ.'
+                            },
+                            {
+                                text: 'C. Cười lớn và nói "Bác lớn tuổi rồi mà vẫn tin mấy trò lừa đảo trên mạng à?".',
+                                isOptimal: false,
+                                deltas: { logic: +4, risk: +6, eq: -18, ethics: -4 },
+                                headline: 'Mục đích tốt nhưng cách giao tiếp làm tổn thương khách hàng!',
+                                explanation: 'Lời nói thiếu tôn trọng sẽ khiến bác Hùng tự ái và sang ngân hàng khác rút tiền chuyển cho kẻ lừa đảo.',
+                                term: '📘 Kỹ năng Thấu cảm Tài chính (Financial Empathy): Đặt mình vào vị trí và tâm lý của khách hàng để truyền đạt lời khuyên một cách tôn trọng nhất.',
+                                reality: '💼 Thực tế nghề nghiệp: Giao tiếp văn minh, tôn trọng mọi lứa tuổi là chuẩn mực bắt buộc trong ngành dịch vụ tài chính.'
+                            }
+                        ]
+                    },
+                    {
+                        type: 'CHOICE',
+                        stepTitle: 'Tình huống 3/4: Cơn Bão Thị Trường & Tâm Lý Hoảng Loạn Bán Tháo',
+                        context: 'Thị trường chứng khoán vừa giảm mạnh 12% trong 2 tuần do tin tức kinh tế thế giới. Chị Mai – khách hàng đang đầu tư định kỳ vào Quỹ mở Cổ phiếu theo kế hoạch 7 năm của bạn – gọi điện hoảng loạn đòi bán cắt lỗ toàn bộ ngay lập tức.',
+                        options: [
+                            {
+                                text: 'A. Đồng ý bán hết ngay cho chị Mai đỡ lo, dù chị sẽ lỗ ngay 100 triệu đồng.',
+                                isOptimal: false,
+                                deltas: { logic: -8, risk: -4, eq: -6, ethics: -6 },
+                                headline: 'Biến khoản lỗ tạm thời thành khoản lỗ vĩnh viễn!',
+                                explanation: 'Bán tháo đúng lúc thị trường hoảng loạn là sai lầm kinh điển nhất của nhà đầu tư cá nhân. Vai trò của nhà tư vấn là giúp khách hàng giữ kỷ luật.',
+                                term: '📘 Thuật ngữ Bán tháo hoảng loạn (Panic Selling): Hành vi bán tài sản bất chấp giá rẻ vì sợ hãi đám đông, đi ngược lại nguyên tắc đầu tư giá trị.',
+                                reality: '💼 Thực tế nghề nghiệp: Giá trị lớn nhất của chuyên viên quản lý gia sản thể hiện rõ nhất khi thị trường giảm điểm, không phải lúc thị trường tăng nóng.'
+                            },
+                            {
+                                text: 'B. Trấn an chị Mai bằng dữ liệu lịch sử các chu kỳ phục hồi của thị trường, nhắc lại mục tiêu dài hạn 7 năm và giải thích cơ chế trung bình giá (DCA) giúp mua được nhiều chứng chỉ quỹ hơn khi giá đang rẻ.',
+                                isOptimal: true,
+                                deltas: { logic: +14, risk: +10, eq: +15, ethics: +10 },
+                                headline: 'Chuyên nghiệp và vững vàng như một cố vấn tài chính thực thụ!',
+                                explanation: 'Bạn đã dùng số liệu khách quan để thay thế nỗi sợ hãi cảm tính, giúp khách hàng kiên định với kế hoạch tích lũy dài hạn.',
+                                term: '📘 Chiến lược DCA (Dollar-Cost Averaging - Trung bình giá): Đầu tư một số tiền cố định đều đặn hàng tháng. Khi giá giảm, bạn mua được nhiều đơn vị quỹ hơn; khi thị trường hồi phục, lợi nhuận sẽ tăng mạnh.',
+                                reality: '💼 Thực tế nghề nghiệp: Quản trị cảm xúc cho nhà đầu tư chiếm tới 50% thành công của nghề tư vấn tài chính.'
+                            }
+                        ]
+                    },
+                    {
+                        type: 'ETHICS',
+                        stepTitle: 'Tình huống 4/4: Minh Bạch Sản Phẩm Hay Bán Chéo Chạy Hoa Hồng?',
+                        context: 'Một khách hàng nữ trẻ tuổi đến gửi tiết kiệm 200 triệu đồng để 6 tháng nữa lấy tiền làm vốn mở tiệm spa. Đúng lúc này, công ty đang có chương trình thưởng hoa hồng cực cao cho nhân viên bán được hợp đồng Bảo hiểm liên kết đầu tư dài hạn 15 năm (rút trước hạn trong 2 năm đầu sẽ mất gần hết phí).',
+                        options: [
+                            {
+                                text: 'A. Tư vấn mập mờ rằng gói bảo hiểm 15 năm là "tiết kiệm thế hệ mới lãi cao, 6 tháng rút lúc nào cũng được" để chốt hợp đồng nhận thưởng.',
+                                isOptimal: false,
+                                deltas: { logic: -4, risk: -14, eq: -10, ethics: -25 },
+                                headline: 'Vi phạm nghiêm trọng đạo đức tư vấn tài chính!',
+                                explanation: 'Cố tình tư vấn sai bản chất sản phẩm khiến khách hàng mất vốn khi cần tiền sau 6 tháng, gây khủng hoảng niềm tin cho cả ngành ngân hàng – bảo hiểm.',
+                                term: '📘 Thuật ngữ Mis-selling (Tư vấn sai lệch sản phẩm): Hành vi bán sản phẩm tài chính không phù hợp với nhu cầu và khả năng thanh khoản của khách hàng vì mục đích hoa hồng.',
+                                reality: '💼 Thực tế nghề nghiệp: Hiện nay mọi cuộc tư vấn bảo hiểm/đầu tư tại ngân hàng đều được ghi âm và kiểm tra độc lập để xử lý nghiêm hành vi tư vấn sai.'
+                            },
+                            {
+                                text: 'B. Tư vấn đúng gói Tiết kiệm kỳ hạn 6 tháng để đảm bảo đúng tiến độ mở spa của khách; đồng thời giới thiệu thêm gói bảo hiểm sức khỏe độc lập phí nhỏ nếu chị có nhu cầu.',
+                                isOptimal: true,
+                                deltas: { logic: +10, risk: +12, eq: +14, ethics: +22 },
+                                headline: 'Đặt lợi ích khách hàng lên trên hết – Chìa khóa thành công bền vững!',
+                                explanation: 'Khách hàng sẽ vô cùng trân trọng sự trung thực của bạn, và khi tiệm spa của chị phát triển sau này, bạn chắc chắn sẽ là người cố vấn tài chính đầu tiên chị tìm đến.',
+                                term: '📘 Nguyên tắc Fiduciary Duty (Trách nhiệm ủy thác): Người tư vấn tài chính có nghĩa vụ đạo đức và pháp lý phải hành động vì lợi ích tốt nhất của khách hàng.',
+                                reality: '💼 Thực tế nghề nghiệp: Trong ngành tài chính, sự trung thực mang lại nguồn khách hàng giới thiệu (Referral) bền vững hơn mọi chiêu trò bán hàng.'
+                            }
+                        ]
+                    }
+                ]
+            },
+
+            // =========================================================================
+            // VAI TRÒ 3: CHUYÊN VIÊN PHÂN TÍCH ĐẦU TƯ & TÀI CHÍNH DOANH NGHIỆP
+            // =========================================================================
+            {
+                id: 2,
+                subtitle: 'VAI TRÒ 3 • INVESTMENT BANKING & CORPORATE FINANCE',
+                title: 'Chuyên viên Phân tích Đầu tư & Tài chính Doanh nghiệp',
+                scenarios: [
+                    {
+                        type: 'FINANCIAL_PULSE', // Dạng 3: Mini-game Bắt mạch Báo cáo Tài chính Startup
+                        stepTitle: 'Tình huống 1/4: Bắt Mạch Báo Cáo Tài Chính Startup "EcoDrink"',
+                        context: 'Quỹ đầu tư của bạn đang xem xét rót 20 tỷ đồng vào startup nước giải khát EcoDrink. Giám đốc EcoDrink khoe rằng doanh thu và lợi nhuận năm nay tăng trưởng rực rỡ! Hãy bấm soi kỹ 3 chỉ số trên Bảng mạch Tài chính bên dưới để phát hiện sự thật ẩn giấu:',
+                        companyName: 'Công ty Cổ phần EcoDrink (Ngành F&B)',
+                        metrics: [
+                            { label: 'Doanh thu năm nay', value: '80 tỷ đ', trend: '+65% so với năm ngoái', status: 'good' },
+                            { label: 'Lợi nhuận sau thuế (Sổ sách)', value: '+12 tỷ đ', trend: '+50% so với năm ngoái', status: 'good' },
+                            { label: 'Dòng tiền hoạt động (CFO)', value: '-18 tỷ đ', trend: 'Âm nặng (Tiền mặt giảm còn 1,2 tỷ)', status: 'danger' },
+                            { label: 'Khoản phải thu khách hàng', value: '46 tỷ đ', trend: 'Tăng gấp 4 lần (Bán chịu cho đại lý)', status: 'danger' }
+                        ],
+                        question: 'Qua bảng số liệu trên, bạn chẩn đoán "căn bệnh" tài chính của EcoDrink là gì?',
+                        options: [
+                            {
+                                text: 'A. Công ty đang siêu khỏe mạnh vì lợi nhuận tăng 50%, nên rót ngay 20 tỷ đồng!',
+                                isOptimal: false,
+                                deltas: { logic: -15, risk: -15, eq: 0, ethics: -4 },
+                                headline: 'Bạn đã sập bẫy "Lãi giả, lỗ thật"!',
+                                explanation: 'Lợi nhuận 12 tỷ chỉ nằm trên hóa đơn bán chịu (Khoản phải thu lên tới 46 tỷ chưa thu được tiền về), trong khi tiền mặt thực tế đang cạn kiệt (-18 tỷ dòng tiền hoạt động).',
+                                term: '📘 Thuật ngữ Lãi giả, lỗ thật (Profit vs. Cash Flow): Doanh nghiệp có thể báo lãi trên sổ kế toán nhờ bán chịu ồ ạt, nhưng vẫn phá sản nếu hết tiền mặt để trả lương và mua nguyên liệu.',
+                                reality: '💼 Thực tế nghề nghiệp: Câu nói kinh điển của dân Tài chính Doanh nghiệp là: "Revenue is vanity, Profit is sanity, Cash is KING!" (Doanh thu là phù phiếm, Lợi nhuận là tỉnh táo, Tiền mặt mới là VUA).'
+                            },
+                            {
+                                text: 'B. Bắt đúng bệnh "Lãi trên sổ nhưng kẹt dòng tiền vì bán chịu quá nhiều": Yêu cầu EcoDrink siết chặt thu hồi công nợ đại lý và chỉ giải ngân vốn theo từng giai đoạn (Milestone) khi dòng tiền CFO dương trở lại.',
+                                isOptimal: true,
+                                deltas: { logic: +18, risk: +15, eq: +8, ethics: +6 },
+                                headline: 'Chẩn đoán sắc bén chuẩn chuyên gia Phân tích Đầu tư!',
+                                explanation: 'Bạn đã nhìn xuyên qua lớp vỏ lợi nhuận kế toán để chỉ ra điểm nghẽn vốn lưu động (46 tỷ phải thu), từ đó đưa ra điều kiện đầu tư chặt chẽ bảo vệ vốn cho quỹ.',
+                                term: '📘 Thuật ngữ CFO (Cash Flow from Operating Activities - Dòng tiền từ hoạt động kinh doanh): Thước đo lượng tiền mặt thực sự chảy vào hoặc chảy ra từ hoạt động bán hàng cốt lõi của doanh nghiệp.',
+                                reality: '💼 Thực tế nghề nghiệp: Học ngành Tài chính Doanh nghiệp giúp bạn biết cách "khám sức khỏe" bất kỳ công ty nào thông qua 3 báo cáo tài chính.'
+                            },
+                            {
+                                text: 'C. Khuyên EcoDrink vay thêm 30 tỷ nợ ngắn hạn lãi suất cao để tiếp tục đẩy mạnh bán chịu chiếm thị phần.',
+                                isOptimal: false,
+                                deltas: { logic: -12, risk: -16, eq: -4, ethics: -4 },
+                                headline: 'Đổ thêm dầu vào lửa khủng hoảng thanh khoản!',
+                                explanation: 'Khi dòng tiền kinh doanh đang âm mà lại gánh thêm nợ vay lãi suất cao, doanh nghiệp sẽ mất khả năng thanh toán ngay khi các đại lý chậm trả nợ.',
+                                term: '📘 Thuật ngữ Rủi ro Thanh khoản (Liquidity Risk): Tình trạng doanh nghiệp có tài sản nhưng không có đủ tiền mặt sẵn sàng để thanh toán các khoản nợ đến hạn.',
+                                reality: '💼 Thực tế nghề nghiệp: Rất nhiều doanh nghiệp tăng trưởng quá nóng đã sụp đổ vì dùng nợ ngắn hạn tài trợ cho các khoản phải thu khó đòi.'
+                            }
+                        ]
+                    },
+                    {
+                        type: 'CHOICE',
+                        stepTitle: 'Tình huống 2/4: Tư Vấn Huy Động Vốn Mở Rộng Nhà Máy',
+                        context: 'Một doanh nghiệp dệt may xuất khẩu uy tín cần huy động 100 tỷ đồng để xây nhà máy tự động hóa mới (dự kiến 2 năm sau mới hoàn thành và sinh lời). Lãi suất vay ngân hàng hiện tại khá cao (10,5%/năm), trong khi công ty đang có cổ phiếu niêm yết trên sàn chứng khoán với định giá tốt. Bạn tư vấn phương án nào?',
+                        options: [
+                            {
+                                text: 'A. Vay nóng tín dụng đen hoặc vay ngắn hạn 6 tháng để xây nhà máy cho nhanh.',
+                                isOptimal: false,
+                                deltas: { logic: -15, risk: -18, eq: -4, ethics: -8 },
+                                headline: 'Sai lầm cơ bản về cấu trúc kỳ hạn vốn!',
+                                explanation: 'Dùng nguồn vốn ngắn hạn (6 tháng) để đầu tư tài sản dài hạn (nhà máy 2 năm mới thu hồi vốn) sẽ gây đứt gãy dòng tiền trả nợ ngay sau 6 tháng.',
+                                term: '📘 Nguyên tắc Cân xứng Kỳ hạn Vốn: Tài sản dài hạn (nhà máy, dây chuyền) phải được tài trợ bằng nguồn vốn dài hạn (vốn chủ sở hữu, trái phiếu dài hạn hoặc vay trung-dài hạn).',
+                                reality: '💼 Thực tế nghề nghiệp: Đây là bài học nền tảng trong môn Tài chính Doanh nghiệp (Corporate Finance) mà sinh viên năm 2 đại học sẽ được học rất kỹ.'
+                            },
+                            {
+                                text: 'B. Tư vấn phát hành thêm cổ phiếu cho cổ đông chiến lược hoặc phát hành Trái phiếu doanh nghiệp kỳ hạn 5 năm có ân hạn gốc 2 năm đầu.',
+                                isOptimal: true,
+                                deltas: { logic: +16, risk: +14, eq: +10, ethics: +6 },
+                                headline: 'Cấu trúc tài chính tối ưu cho dự án dài hạn!',
+                                explanation: 'Phát hành cổ phiếu giúp công ty không chịu áp lực trả lãi trong 2 năm xây nhà máy, hoặc trái phiếu 5 năm giúp khớp đúng chu kỳ sinh lời của dự án.',
+                                term: '📘 Thuật ngữ Tài chính Doanh nghiệp (Corporate Finance) & Ngân hàng Đầu tư (IB): Lĩnh vực tư vấn cho doanh nghiệp cách huy động vốn tối ưu thông qua thị trường chứng khoán (IPO, phát hành cổ phiếu, trái phiếu) và M&A.',
+                                reality: '💼 Thực tế nghề nghiệp: Các chuyên viên Ngân hàng Đầu tư (Investment Banking) thường làm việc với những thương vụ gọi vốn hàng trăm đến hàng nghìn tỷ đồng.'
+                            }
+                        ]
+                    },
+                    {
+                        type: 'CHOICE',
+                        stepTitle: 'Tình huống 3/4: Định Giá Cổ Phiếu Giữa Cơn Sốt Tin Đồn',
+                        context: 'Giá cổ phiếu của Công ty Công nghệ XYZ vừa tăng gấp 3 lần chỉ trong 1 tháng nhờ tin đồn trên mạng xã hội, đẩy chỉ số P/E (Giá trên thu nhập) lên tới 95 lần (trong khi trung bình ngành công nghệ chỉ là 22 lần và lợi nhuận công ty không hề tăng). Nhà đầu tư hỏi khuyến nghị của bạn:',
+                        options: [
+                            {
+                                text: 'A. Khuyến nghị "MUA MẠNH" theo sóng tin đồn để lấy lòng nhà đầu tư thích lướt sóng.',
+                                isOptimal: false,
+                                deltas: { logic: -12, risk: -14, eq: -4, ethics: -10 },
+                                headline: 'Rủi ro "đu đỉnh" bong bóng định giá!',
+                                explanation: 'Khi giá cổ phiếu thoát ly hoàn toàn khỏi giá trị nội tại và lợi nhuận doanh nghiệp (P/E = 95), bong bóng có thể vỡ bất cứ lúc nào.',
+                                term: '📘 Thuật ngữ Chỉ số P/E (Price-to-Earnings Ratio): Tỷ số giữa thị giá cổ phiếu và lợi nhuận trên mỗi cổ phiếu (EPS). P/E quá cao so với tăng trưởng thực tế báo hiệu cổ phiếu đang bị định giá quá đắt.',
+                                reality: '💼 Thực tế nghề nghiệp: Chuyên viên Phân tích Đầu tư (Equity Analyst) tại các công ty chứng khoán/quỹ đầu tư phải dựa trên mô hình định giá khoa học, không chạy theo tin đồn.'
+                            },
+                            {
+                                text: 'B. Đưa ra báo cáo phân tích định giá khách quan: Cảnh báo định giá P/E = 95 đang quá cao so với giá trị nội tại, khuyến nghị nhà đầu tư thận trọng hoặc chốt lời bảo vệ thành quả.',
+                                isOptimal: true,
+                                deltas: { logic: +16, risk: +14, eq: +10, ethics: +12 },
+                                headline: 'Tư duy phân tích độc lập và sắc sảo!',
+                                explanation: 'Bạn đã dùng công cụ định giá cơ bản để nhìn rõ khoảng cách giữa "giá cả thị trường" và "giá trị thật" của doanh nghiệp.',
+                                term: '📘 Giá cả vs. Giá trị Nội tại (Price vs. Intrinsic Value): Huyền thoại Warren Buffett từng nói: "Giá cả là thứ bạn trả, giá trị là thứ bạn nhận được".',
+                                reality: '💼 Thực tế nghề nghiệp: Nếu bạn yêu thích phân tích dữ liệu, kinh tế vĩ mô và chứng khoán, vị trí Chuyên viên Phân tích Đầu tư là lựa chọn cực kỳ hấp dẫn.'
+                            }
+                        ]
+                    },
+                    {
+                        type: 'ETHICS',
+                        stepTitle: 'Tình huống 4/4: Bảo Mật Thông Tin Nội Gián (Insider Information)',
+                        context: 'Bạn đang phụ trách tư vấn thương vụ sáp nhập (M&A) bí mật giữa hai tập đoàn lớn (chưa công bố ra công chúng). Một người bạn thân nhắn tin hỏi dò: "Nghe nói bên cậu sắp chốt deal lớn cho mã ABC à? Bật mí trước cho tớ mua ít cổ phiếu kiếm lời nhé!"',
+                        options: [
+                            {
+                                text: 'A. Nhắn tin tiết lộ trước cho bạn thân mua cổ phiếu vì nghĩ "chỉ một người biết thì không ai phát hiện".',
+                                isOptimal: false,
+                                deltas: { logic: -6, risk: -18, eq: 0, ethics: -25 },
+                                headline: 'Vi phạm pháp luật Chứng khoán về Giao dịch Nội gián!',
+                                explanation: 'Tiết lộ thông tin chưa công bố để mua bán trục lợi gọi là Giao dịch nội gián (Insider Trading) – hành vi bị Ủy ban Chứng khoán xử phạt nặng và truy cứu trách nhiệm.',
+                                term: '📘 Thuật ngữ Giao dịch Nội gián (Insider Trading) & Bức tường Trung Hoa (Chinese Wall): Cơ chế bảo mật thông tin tuyệt đối giữa các bộ phận trong ngân hàng đầu tư và công ty chứng khoán.',
+                                reality: '💼 Thực tế nghề nghiệp: Hệ thống giám sát giao dịch của Sở Giao dịch Chứng khoán có thể truy vết các tài khoản đặt lệnh bất thường trước thời điểm công bố tin tức.'
+                            },
+                            {
+                                text: 'B. Lịch sự từ chối tiết lộ thông tin bảo mật, giải thích rõ nguyên tắc bảo mật nghề nghiệp và khuyên bạn chỉ nên đầu tư dựa trên thông tin công khai minh bạch.',
+                                isOptimal: true,
+                                deltas: { logic: +8, risk: +16, eq: +10, ethics: +22 },
+                                headline: 'Chuẩn mực đạo đức quốc tế của chuyên gia Tài chính!',
+                                explanation: 'Bạn đã bảo vệ tuyệt đối tính bảo mật của thương vụ M&A và giữ gìn uy tín nghề nghiệp của bản thân.',
+                                term: '📘 Bảo mật thông tin (Confidentiality): Một trong 7 chuẩn mực đạo đức cốt lõi của Viện CFA toàn cầu dành cho mọi chuyên gia tài chính.',
+                                reality: '💼 Thực tế nghề nghiệp: Kỷ luật bảo mật là điều kiện tiên quyết để các tập đoàn lớn tin tưởng giao phó những thương vụ tỷ đô cho bạn tư vấn.'
+                            }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * 3. TRẠNG THÁI TRÒ CHƠI & CÁC BIẾN ĐIỀU KHIỂN
+         * ============================================================================
+         */
+        let state = {
+            studentName: '',
+            stats: {
+                logic: 50,
+                risk: 50,
+                eq: 50,
+                ethics: 50
+            },
+            completedRoles: [false, false, false],
+            currentRoleIdx: 0,
+            currentScenarioIdx: 0,
+            revealedClues: {},
+            allocationValues: { saving: 25, bond: 35, equity: 25, insurance: 15 }
+        };
+
+        function clampStat(val) {
+            return Math.max(10, Math.min(100, Math.round(val)));
+        }
+
+        function updateTopHUD() {
+            document.getElementById('statLogic').textContent = state.stats.logic;
+            document.getElementById('statRisk').textContent = state.stats.risk;
+            document.getElementById('statEq').textContent = state.stats.eq;
+            document.getElementById('statEthics').textContent = state.stats.ethics;
+
+            const doneCount = state.completedRoles.filter(Boolean).length;
+            document.getElementById('completedRolesCount').textContent = `${doneCount}/3`;
+
+            for (let i = 0; i < 3; i++) {
+                const badge = document.getElementById(`badgeRole${i}`);
+                if (badge) badge.classList.toggle('hidden', !state.completedRoles[i]);
+            }
+
+            const quickBanner = document.getElementById('quickSummaryBanner');
+            if (doneCount > 0) {
+                quickBanner.classList.remove('hidden');
+            } else {
+                quickBanner.classList.add('hidden');
+            }
+        }
+
+        function switchScreen(screenId) {
+            ['screenWelcome', 'screenGameplay', 'screenSummary'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            const isWelcome = screenId === 'screenWelcome';
+            document.getElementById('hudStatsBar').classList.toggle('hidden', isWelcome);
+            document.getElementById('hudStatsBar').classList.toggle('flex', !isWelcome);
+            document.getElementById('btnHomeQuick').classList.toggle('hidden', isWelcome);
+        }
+
+        function goHomeScreen() {
+            audio.playClick();
+            updateTopHUD();
+            switchScreen('screenWelcome');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetAllProgress() {
+            audio.playClick();
+            state.stats = { logic: 50, risk: 50, eq: 50, ethics: 50 };
+            state.completedRoles = [false, false, false];
+            updateTopHUD();
+            switchScreen('screenWelcome');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * ============================================================================
+         * 4. BẮT ĐẦU VAI TRÒ & RENDER TỪNG DẠNG THỬ THÁCH TƯƠNG TÁC
+         * ============================================================================
+         */
+        function startRole(roleIdx) {
+            audio.playClick();
+            const inputName = document.getElementById('studentNameInput').value.trim();
+            if (inputName) state.studentName = inputName;
+
+            state.currentRoleIdx = roleIdx;
+            state.currentScenarioIdx = 0;
+            updateTopHUD();
+            switchScreen('screenGameplay');
+            renderCurrentScenario();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderStepDots(total, current) {
+            const container = document.getElementById('stepDots');
+            container.innerHTML = '';
+            for (let i = 0; i < total; i++) {
+                const dot = document.createElement('div');
+                if (i < current) {
+                    dot.className = 'w-7 h-2.5 rounded-full bg-emerald-500';
+                } else if (i === current) {
+                    dot.className = 'w-9 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-200';
+                } else {
+                    dot.className = 'w-7 h-2.5 rounded-full bg-slate-200';
+                }
+                container.appendChild(dot);
+            }
+        }
+
+        function renderCurrentScenario() {
+            const role = ROLES_DATA[state.currentRoleIdx];
+            const sc = role.scenarios[state.currentScenarioIdx];
+
+            document.getElementById('gpRoleSubtitle').textContent = role.subtitle;
+            document.getElementById('gpRoleTitle').textContent = role.title;
+            renderStepDots(role.scenarios.length, state.currentScenarioIdx);
+
+            const card = document.getElementById('scenarioCard');
+            card.classList.remove('fade-in');
+            void card.offsetWidth;
+            card.classList.add('fade-in');
+
+            if (sc.type === 'DOSSIER') {
+                renderDossierScenario(card, sc);
+            } else if (sc.type === 'ALLOCATION') {
+                renderAllocationScenario(card, sc);
+            } else if (sc.type === 'FINANCIAL_PULSE') {
+                renderFinancialPulseScenario(card, sc);
+            } else {
+                renderStandardChoiceScenario(card, sc);
+            }
+        }
+
+        // DẠNG 1: HỒ SƠ KHÁCH HÀNG TƯƠNG TÁC (SOI MANH MỐI ẨN TRƯỚC KHI QUYẾT ĐỊNH)
+        function renderDossierScenario(card, sc) {
+            state.revealedClues = {};
+            card.innerHTML = `
+                <div>
+                    <span class="bg-blue-100 text-[#0f2547] font-bold text-xs px-3 py-1 rounded-full">
+                        📂 HỒ SƠ THẨM ĐỊNH TƯƠNG TÁC
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#0f2547] mt-2">${sc.stepTitle}</h2>
+                    <p class="mt-2 text-slate-600 text-sm sm:text-base leading-relaxed">${sc.context}</p>
+                </div>
+
+                <!-- Thẻ tóm tắt hồ sơ khách hàng -->
+                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+                    <div><span class="text-slate-500 block text-xs">Khách hàng:</span><b class="text-[#0f2547]">${sc.profile.name}</b></div>
+                    <div><span class="text-slate-500 block text-xs">Nghề nghiệp:</span><b>${sc.profile.job}</b></div>
+                    <div><span class="text-slate-500 block text-xs">Thu nhập tự khai:</span><b class="text-emerald-700 mono">${sc.profile.declaredIncome}</b></div>
+                    <div><span class="text-slate-500 block text-xs">Nhu cầu vay vốn:</span><b class="text-amber-700 mono">${sc.profile.loanRequest}</b></div>
+                    <div class="sm:col-span-2"><span class="text-slate-500 block text-xs">Tài sản đảm bảo:</span><b>${sc.profile.collateral}</b></div>
+                </div>
+
+                <!-- Khu vực bấm soi chứng từ & manh mối ẩn -->
+                <div class="space-y-2.5">
+                    <div class="text-sm font-extrabold text-[#0f2547] flex items-center gap-2">
+                        <span>🔎 Bước 1: Bấm kiểm tra các tài liệu nghiệp vụ (Bắt buộc soi ít nhất 2 tài liệu):</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="cluesGrid">
+                        ${sc.clues.map(clue => `
+                            <div id="clueBox_${clue.id}" onclick="revealClue('${clue.id}')"
+                                class="btn-press cursor-pointer rounded-2xl border-2 border-dashed border-blue-400 bg-blue-50/70 hover:bg-blue-100/80 p-4 transition-all">
+                                <div class="font-bold text-sm text-[#0f2547]">${clue.label}</div>
+                                <div id="clueText_${clue.id}" class="mt-2 text-xs sm:text-sm text-slate-500 italic">
+                                    [Bấm để mở khóa dữ liệu...]
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Khu vực ra quyết định -->
+                <div class="pt-2 space-y-3">
+                    <div class="text-sm sm:text-base font-extrabold text-[#0f2547]">
+                        ⚖️ Bước 2: ${sc.question}
+                    </div>
+                    <div class="space-y-2.5">
+                        ${sc.options.map((opt, idx) => `
+                            <button onclick="selectOption(${idx})"
+                                class="btn-press w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#0f2547] hover:bg-slate-50 font-semibold text-sm sm:text-base text-slate-800 transition-all">
+                                ${opt.text}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function revealClue(clueId) {
+            const role = ROLES_DATA[state.currentRoleIdx];
+            const sc = role.scenarios[state.currentScenarioIdx];
+            const clue = sc.clues.find(c => c.id === clueId);
+            if (!clue || state.revealedClues[clueId]) return;
+
+            audio.playSuccess();
+            state.revealedClues[clueId] = true;
+            // Cộng nhẹ điểm phân tích khi học sinh chủ động soi chứng từ
+            state.stats.logic = clampStat(state.stats.logic + 2);
+            updateTopHUD();
+
+            const box = document.getElementById(`clueBox_${clueId}`);
+            const txt = document.getElementById(`clueText_${clueId}`);
+            box.className = 'rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 shadow-sm';
+            txt.className = 'mt-2 text-xs sm:text-sm text-slate-800 font-medium not-italic leading-relaxed';
+            txt.textContent = clue.revealedText;
+        }
+
+        // DẠNG 2: MINI-GAME PHÂN BỔ DANH MỤC TÀI SẢN (ASSET ALLOCATION)
+        function renderAllocationScenario(card, sc) {
+            state.allocationValues = { saving: 25, bond: 35, equity: 25, insurance: 15 };
+            card.innerHTML = `
+                <div>
+                    <span class="bg-emerald-100 text-emerald-800 font-bold text-xs px-3 py-1 rounded-full">
+                        🥧 MINI-GAME PHÂN BỔ DANH MỤC TÀI SẢN
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#0f2547] mt-2">${sc.stepTitle}</h2>
+                    <p class="mt-2 text-slate-600 text-sm sm:text-base leading-relaxed">${sc.context}</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-slate-50 rounded-2xl border border-slate-200 p-4 sm:p-6">
+                    <!-- Cột trái: 4 thanh trượt phân bổ -->
+                    <div class="lg:col-span-7 space-y-4">
+                        ${sc.buckets.map(b => `
+                            <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                                <div class="flex justify-between items-center text-sm font-bold mb-1">
+                                    <span style="color:${b.color}">● ${b.name}</span>
+                                    <span class="mono text-slate-800">
+                                        <span id="pct_${b.id}">${state.allocationValues[b.id]}</span>%
+                                        (<span id="amt_${b.id}">${state.allocationValues[b.id] * 5}</span> tr)
+                                    </span>
+                                </div>
+                                <div class="text-xs text-slate-500 mb-2">${b.hint}</div>
+                                <input type="range" min="0" max="100" step="5" value="${state.allocationValues[b.id]}"
+                                    oninput="onAllocationSliderChange('${b.id}', this.value)"
+                                    class="fin-slider">
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Cột phải: Biểu đồ tròn trực quan & Tổng tỷ trọng -->
+                    <div class="lg:col-span-5 flex flex-col items-center justify-center bg-white p-4 rounded-2xl border border-slate-200">
+                        <div class="text-sm font-extrabold text-[#0f2547] mb-2">Cơ Cấu Danh Mục 500 Triệu Đ</div>
+                        <canvas id="allocPieCanvas" width="220" height="220" class="w-48 h-48"></canvas>
+                        <div id="allocTotalStatus" class="mt-3 px-4 py-2 rounded-xl font-extrabold text-sm mono bg-emerald-100 text-emerald-800">
+                            Tổng phân bổ: 100% (500 / 500 triệu)
+                        </div>
+                        <button id="btnSubmitAllocation" onclick="submitAllocation()"
+                            class="btn-press mt-4 w-full bg-[#0f2547] hover:bg-[#1a3a6c] text-white font-bold py-3 px-4 rounded-xl text-sm sm:text-base shadow">
+                            ✅ Chốt Phương Án Tư Vấn
+                        </button>
+                    </div>
+                </div>
+            `;
+            drawAllocationPieChart();
+        }
+
+        function onAllocationSliderChange(bucketId, newVal) {
+            state.allocationValues[bucketId] = Number(newVal);
+            const v = state.allocationValues;
+            const totalPct = v.saving + v.bond + v.equity + v.insurance;
+
+            ['saving', 'bond', 'equity', 'insurance'].forEach(id => {
+                document.getElementById(`pct_${id}`).textContent = v[id];
+                document.getElementById(`amt_${id}`).textContent = v[id] * 5;
+            });
+
+            const statusEl = document.getElementById('allocTotalStatus');
+            const submitBtn = document.getElementById('btnSubmitAllocation');
+            if (totalPct === 100) {
+                statusEl.className = 'mt-3 px-4 py-2 rounded-xl font-extrabold text-sm mono bg-emerald-100 text-emerald-800';
+                statusEl.textContent = 'Tổng phân bổ: 100% (500 / 500 triệu)';
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                statusEl.className = 'mt-3 px-4 py-2 rounded-xl font-extrabold text-sm mono bg-rose-100 text-rose-800';
+                statusEl.textContent = `Tổng đang là ${totalPct}% (Cần chỉnh đúng 100%)`;
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+
+            drawAllocationPieChart();
+        }
+
+        function drawAllocationPieChart() {
+            const c = document.getElementById('allocPieCanvas');
+            if (!c) return;
+            const ctx = c.getContext('2d');
+            const w = c.width;
+            const h = c.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const v = state.allocationValues;
+            const slices = [
+                { val: v.saving, color: '#0284c7' },
+                { val: v.bond, color: '#059669' },
+                { val: v.equity, color: '#d97706' },
+                { val: v.insurance, color: '#7c3aed' }
+            ];
+            const sum = slices.reduce((a, b) => a + b.val, 0) || 1;
+            let startAng = -Math.PI / 2;
+
+            slices.forEach(s => {
+                if (s.val <= 0) return;
+                const sliceAng = (s.val / sum) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(w / 2, h / 2);
+                ctx.arc(w / 2, h / 2, 92, startAng, startAng + sliceAng);
+                ctx.closePath();
+                ctx.fillStyle = s.color;
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                startAng += sliceAng;
+            });
+
+            // Khoét tâm tạo biểu đồ Donut hiện đại
+            ctx.beginPath();
+            ctx.arc(w / 2, h / 2, 46, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+
+            ctx.fillStyle = '#0f2547';
+            ctx.font = 'bold 14px "Be Vietnam Pro", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('500 Tr ₫', w / 2, h / 2);
+        }
+
+        function submitAllocation() {
+            const role = ROLES_DATA[state.currentRoleIdx];
+            const sc = role.scenarios[state.currentScenarioIdx];
+            const res = sc.evaluateAllocation(state.allocationValues);
+            applyResultAndOpenModal(res);
+        }
+
+        // DẠNG 3: MINI-GAME BẮT MẠCH BÁO CÁO TÀI CHÍNH STARTUP
+        function renderFinancialPulseScenario(card, sc) {
+            card.innerHTML = `
+                <div>
+                    <span class="bg-amber-100 text-amber-800 font-bold text-xs px-3 py-1 rounded-full">
+                        📊 BẮT MẠCH BÁO CÁO TÀI CHÍNH DOANH NGHIỆP
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#0f2547] mt-2">${sc.stepTitle}</h2>
+                    <p class="mt-2 text-slate-600 text-sm sm:text-base leading-relaxed">${sc.context}</p>
+                </div>
+
+                <!-- Bảng chỉ số tài chính trực quan -->
+                <div class="bg-[#0f2547] text-white rounded-2xl p-4 sm:p-5 space-y-3 shadow-inner">
+                    <div class="flex items-center justify-between border-b border-blue-400/30 pb-2">
+                        <span class="font-extrabold text-amber-300 text-sm sm:text-base">🏢 ${sc.companyName}</span>
+                        <span class="text-xs text-slate-300">Báo cáo kiểm toán năm</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        ${sc.metrics.map(m => `
+                            <div class="bg-[#17335e] rounded-xl p-3.5 border ${m.status === 'danger' ? 'border-rose-400/70' : 'border-emerald-400/50'}">
+                                <div class="text-xs text-slate-300">${m.label}</div>
+                                <div class="mono text-lg sm:text-xl font-extrabold mt-1 ${m.status === 'danger' ? 'text-rose-300' : 'text-emerald-300'}">
+                                    ${m.value}
+                                </div>
+                                <div class="text-xs mt-1 ${m.status === 'danger' ? 'text-rose-200' : 'text-emerald-200'}">
+                                    ${m.trend}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Lựa chọn phân tích -->
+                <div class="space-y-2.5">
+                    <div class="text-sm sm:text-base font-extrabold text-[#0f2547]">${sc.question}</div>
+                    ${sc.options.map((opt, idx) => `
+                        <button onclick="selectOption(${idx})"
+                            class="btn-press w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#0f2547] hover:bg-slate-50 font-semibold text-sm sm:text-base text-slate-800 transition-all">
+                            ${opt.text}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // DẠNG 4: TÌNH HUỐNG QUYẾT ĐỊNH & ĐẠO ĐỨC NGHỀ NGHIỆP
+        function renderStandardChoiceScenario(card, sc) {
+            const isEthics = sc.type === 'ETHICS';
+            card.innerHTML = `
+                <div>
+                    <span class="${isEthics ? 'bg-rose-100 text-rose-800' : 'bg-blue-100 text-[#0f2547]'} font-bold text-xs px-3 py-1 rounded-full">
+                        ${isEthics ? '⚖️ THỬ THÁCH ĐẠO ĐỨC NGHỀ NGHIỆP & KPI' : '💼 TÌNH HUỐNG NGHIỆP VỤ THỰC TẾ'}
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#0f2547] mt-2">${sc.stepTitle}</h2>
+                    <p class="mt-3 text-slate-700 text-sm sm:text-base leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        ${sc.context}
+                    </p>
+                </div>
+
+                <div class="space-y-2.5 pt-1">
+                    <div class="text-sm font-extrabold text-[#0f2547]">Bạn sẽ xử lý tình huống này như thế nào?</div>
+                    ${sc.options.map((opt, idx) => `
+                        <button onclick="selectOption(${idx})"
+                            class="btn-press w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#0f2547] hover:bg-slate-50 font-semibold text-sm sm:text-base text-slate-800 transition-all">
+                            ${opt.text}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function selectOption(optionIdx) {
+            const role = ROLES_DATA[state.currentRoleIdx];
+            const sc = role.scenarios[state.currentScenarioIdx];
+            const chosen = sc.options[optionIdx];
+            applyResultAndOpenModal(chosen);
+        }
+
+        function applyResultAndOpenModal(resultObj) {
+            // Cập nhật 4 chỉ số năng lực
+            state.stats.logic = clampStat(state.stats.logic + (resultObj.deltas.logic || 0));
+            state.stats.risk = clampStat(state.stats.risk + (resultObj.deltas.risk || 0));
+            state.stats.eq = clampStat(state.stats.eq + (resultObj.deltas.eq || 0));
+            state.stats.ethics = clampStat(state.stats.ethics + (resultObj.deltas.ethics || 0));
+            updateTopHUD();
+
+            if (resultObj.isOptimal) {
+                audio.playSuccess();
+            } else {
+                audio.playWarning();
+            }
+
+            // Hiển thị Modal Góc Nhìn Chuyên Gia
+            const badge = document.getElementById('fbOutcomeBadge');
+            if (resultObj.isOptimal) {
+                badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-extrabold text-sm bg-emerald-100 text-emerald-800';
+                badge.textContent = '✅ QUYẾT ĐỊNH TỐI ƯU';
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-extrabold text-sm bg-amber-100 text-amber-900';
+                badge.textContent = '⚠️ BÀI HỌC KINH NGHIỆM NGHỀ NGHIỆP';
+            }
+
+            const deltaLabels = [
+                { key: 'logic', name: 'Phân tích' },
+                { key: 'risk', name: 'Rủi ro' },
+                { key: 'eq', name: 'Giao tiếp' },
+                { key: 'ethics', name: 'Đạo đức' }
+            ];
+            document.getElementById('fbScoreDeltas').innerHTML = deltaLabels
+                .filter(d => resultObj.deltas[d.key])
+                .map(d => {
+                    const v = resultObj.deltas[d.key];
+                    const cls = v > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
+                    return `<span class="px-2 py-1 rounded-lg ${cls}">${d.name}: ${v > 0 ? '+' : ''}${v}</span>`;
+                }).join('');
+
+            document.getElementById('fbHeadline').textContent = resultObj.headline;
+            document.getElementById('fbExplanation').textContent = resultObj.explanation;
+            document.getElementById('fbTermBox').innerHTML = resultObj.term;
+            document.getElementById('fbRealityBox').innerHTML = resultObj.reality;
+
+            const isLast = state.currentScenarioIdx >= ROLES_DATA[state.currentRoleIdx].scenarios.length - 1;
+            document.getElementById('btnNextScenario').textContent = isLast
+                ? '🏆 Hoàn thành vai trò & Xem Hồ Sơ Năng Lực →'
+                : 'Tiếp tục tình huống tiếp theo →';
+
+            document.getElementById('feedbackModal').classList.remove('hidden');
+        }
+
+        function nextScenarioStep() {
+            audio.playClick();
+            document.getElementById('feedbackModal').classList.add('hidden');
+
+            const role = ROLES_DATA[state.currentRoleIdx];
+            if (state.currentScenarioIdx < role.scenarios.length - 1) {
+                state.currentScenarioIdx++;
+                renderCurrentScenario();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                state.completedRoles[state.currentRoleIdx] = true;
+                updateTopHUD();
+                showSummaryScreen();
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 5. MÀN HÌNH TỔNG KẾT, BIỂU ĐỒ RADAR 2D & CẨM NANG TUYỂN SINH LỚP 12
+         * ============================================================================
+         */
+        function showSummaryScreen() {
+            audio.playFanfare();
+            switchScreen('screenSummary');
+            switchSummaryTab('profile');
+
+            const displayName = state.studentName ? `của ${state.studentName}` : 'của Bạn';
+            document.getElementById('summaryStudentHeadline').textContent = `Hồ Sơ Năng Lực Tài Chính – Ngân Hàng ${displayName}`;
+
+            // Xác định danh hiệu nghề nghiệp dựa trên chỉ số nổi trội nhất
+            const { logic, risk, eq, ethics } = state.stats;
+            const maxVal = Math.max(logic, risk, eq, ethics);
+            let rankTitle = '🌟 NHÀ TÀI CHÍNH TOÀN DIỆN';
+            let rankDesc = 'Bạn sở hữu sự cân bằng ấn tượng giữa tư duy số liệu, kiểm soát rủi ro, giao tiếp khách hàng và đạo đức nghề nghiệp!';
+            let majorAdvice = 'Bạn có thể tự tin đăng ký các ngành <b>Tài chính – Ngân hàng</b>, <b>Công nghệ Tài chính (Fintech)</b> hoặc <b>Tài chính Quốc tế</b> tại các trường đại học khối kinh tế hàng đầu.';
+
+            if (ethics >= 85 && risk >= 75) {
+                rankTitle = '🛡️ NHÀ THẨM ĐỊNH THÉP & NGƯỜI GÁC CỔNG LIÊM CHÍNH';
+                rankDesc = 'Bạn có nguyên tắc vững vàng, không bị lay chuyển bởi cám dỗ KPI ngắn hạn và luôn đặt sự an toàn hệ thống lên hàng đầu.';
+                majorAdvice = 'Tố chất của bạn cực kỳ tỏa sáng ở chuyên ngành <b>Quản trị Rủi ro Tài chính</b>, <b>Thẩm định Tín dụng Ngân hàng</b> hoặc <b>Kiểm toán & Tuân thủ (Compliance)</b>.';
+            } else if (logic === maxVal) {
+                rankTitle = '📊 CHIẾN LƯỢC GIA PHÂN TÍCH DỮ LIỆU & ĐẦU TƯ';
+                rankDesc = 'Bạn có đôi mắt sắc bén với các con số, biết đọc vị báo cáo tài chính và nhìn thấu bản chất dòng tiền đằng sau bề nổi.';
+                majorAdvice = 'Bạn rất phù hợp với chuyên ngành <b>Tài chính Doanh nghiệp (Corporate Finance)</b>, <b>Đầu tư Chứng khoán</b> hoặc <b>Phân tích Dữ liệu Tài chính (Financial Analytics)</b>.';
+            } else if (eq === maxVal) {
+                rankTitle = '💎 CHUYÊN GIA HOẠCH ĐỊNH GIA SẢN TẬN TÂM';
+                rankDesc = 'Bạn sở hữu trí tuệ cảm xúc (EQ) cao, biết lắng nghe, thấu hiểu tâm lý khách hàng và biến những khái niệm tài chính khô khan thành giải pháp dễ hiểu.';
+                majorAdvice = 'Bạn sẽ phát huy tối đa thế mạnh tại chuyên ngành <b>Quản lý Gia sản (Wealth Management)</b>, <b>Ngân hàng Bán lẻ</b> hoặc <b>Tư vấn Bảo hiểm & Hoạch định Tài chính Cá nhân</b>.';
+            }
+
+            document.getElementById('finalRankTitle').textContent = rankTitle;
+            document.getElementById('finalRankDesc').textContent = rankDesc;
+            document.getElementById('recommendedMajorText').innerHTML = majorAdvice;
+
+            const statItems = [
+                { icon: '📊', label: 'Tư duy Phân tích & Số liệu', val: logic, color: 'text-sky-700 bg-sky-50 border-sky-200' },
+                { icon: '🛡️', label: 'Kiểm soát Rủi ro & Tuân thủ', val: risk, color: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
+                { icon: '🤝', label: 'Giao tiếp & Thấu hiểu KH', val: eq, color: 'text-amber-700 bg-amber-50 border-amber-200' },
+                { icon: '⚖️', label: 'Đạo đức Nghề nghiệp & Uy tín', val: ethics, color: 'text-rose-700 bg-rose-50 border-rose-200' }
+            ];
+
+            document.getElementById('finalStatsCards').innerHTML = statItems.map(st => `
+                <div class="p-3.5 rounded-2xl border ${st.color} flex items-center justify-between">
+                    <div class="text-xs sm:text-sm font-bold">${st.icon} ${st.label}</div>
+                    <div class="mono text-lg font-extrabold">${st.val}/100</div>
+                </div>
+            `).join('');
+
+            setTimeout(drawRadarChart, 40);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchSummaryTab(tab) {
+            audio.playClick();
+            const isProfile = tab === 'profile';
+            document.getElementById('summaryTabProfile').classList.toggle('hidden', !isProfile);
+            document.getElementById('summaryTabGuide').classList.toggle('hidden', isProfile);
+
+            document.getElementById('tabBtnProfile').className = isProfile
+                ? 'btn-press bg-[#0f2547] text-white font-bold px-4 py-2 rounded-xl text-sm whitespace-nowrap'
+                : 'btn-press bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold px-4 py-2 rounded-xl text-sm whitespace-nowrap';
+
+            document.getElementById('tabBtnGuide').className = !isProfile
+                ? 'btn-press bg-[#0f2547] text-white font-bold px-4 py-2 rounded-xl text-sm whitespace-nowrap'
+                : 'btn-press bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold px-4 py-2 rounded-xl text-sm whitespace-nowrap';
+
+            if (isProfile) setTimeout(drawRadarChart, 30);
+        }
+
+        // Vẽ Biểu đồ Radar 4 Trụ Cột Năng Lực bằng Canvas 2D sắc nét (Retina Ready)
+        function drawRadarChart() {
+            const canvas = document.getElementById('radarCanvas');
+            if (!canvas) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const size = canvas.clientWidth || 300;
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const cx = size / 2;
+            const cy = size / 2;
+            const maxR = size * 0.33;
+
+            ctx.clearRect(0, 0, size, size);
+
+            // 4 trục tương ứng: Trên (Phân tích), Phải (Rủi ro), Dưới (Giao tiếp), Trái (Đạo đức)
+            const axes = [
+                { label: 'Phân tích', angle: -Math.PI / 2, val: state.stats.logic },
+                { label: 'Rủi ro', angle: 0, val: state.stats.risk },
+                { label: 'Giao tiếp', angle: Math.PI / 2, val: state.stats.eq },
+                { label: 'Đạo đức', angle: Math.PI, val: state.stats.ethics }
+            ];
+
+            // Vẽ 4 vòng lưới đồng tâm (25, 50, 75, 100)
+            for (let level = 1; level <= 4; level++) {
+                const r = (maxR * level) / 4;
+                ctx.beginPath();
+                axes.forEach((ax, idx) => {
+                    const x = cx + Math.cos(ax.angle) * r;
+                    const y = cy + Math.sin(ax.angle) * r;
+                    if (idx === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.closePath();
+                ctx.strokeStyle = level === 4 ? '#94a3b8' : '#cbd5e1';
+                ctx.lineWidth = level === 4 ? 1.5 : 1;
+                ctx.stroke();
+            }
+
+            // Vẽ đường trục chéo & Nhãn 4 năng lực
+            ctx.font = 'bold 12px "Be Vietnam Pro", sans-serif';
+            ctx.fillStyle = '#0f2547';
+            axes.forEach(ax => {
+                const endX = cx + Math.cos(ax.angle) * maxR;
+                const endY = cy + Math.sin(ax.angle) * maxR;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(endX, endY);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.stroke();
+
+                const labelR = maxR + 24;
+                const lx = cx + Math.cos(ax.angle) * labelR;
+                const ly = cy + Math.sin(ax.angle) * labelR;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${ax.label} (${ax.val})`, lx, ly);
+            });
+
+            // Vẽ vùng đa giác điểm năng lực của học sinh
+            ctx.beginPath();
+            axes.forEach((ax, idx) => {
+                const r = (Math.max(10, ax.val) / 100) * maxR;
+                const x = cx + Math.cos(ax.angle) * r;
+                const y = cy + Math.sin(ax.angle) * r;
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(5, 150, 105, 0.28)';
+            ctx.fill();
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 2.8;
+            ctx.stroke();
+
+            // Vẽ các điểm nút tại 4 đỉnh
+            axes.forEach(ax => {
+                const r = (Math.max(10, ax.val) / 100) * maxR;
+                const x = cx + Math.cos(ax.angle) * r;
+                const y = cy + Math.sin(ax.angle) * r;
+                ctx.beginPath();
+                ctx.arc(x, y, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#0f2547';
+                ctx.fill();
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 6. NỘI DUNG CẨM NANG TUYỂN SINH & GIẢI ĐÁP CHO HỌC SINH LỚP 12
+         * ============================================================================
+         */
+        const GUIDE_HTML = `
+            <div class="space-y-5 text-sm sm:text-base">
+                <!-- Phần 1: Giải mã 3 lầm tưởng phổ biến -->
+                <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <h3 class="font-extrabold text-[#0f2547] text-base sm:text-lg">
+                        🔍 1. Giải Mã Những Lầm Tưởng Phổ Biến Về Ngành Tài Chính – Ngân Hàng
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200">
+                            <div class="font-bold text-rose-700">❌ Lầm tưởng 1: "Học Ngân hàng ra chỉ ngồi đếm tiền hoặc làm giao dịch viên?"</div>
+                            <div class="text-slate-700 text-xs sm:text-sm mt-1 leading-relaxed">
+                                <b>✅ Sự thật:</b> Máy đếm tiền và App ngân hàng số đã làm việc đó! Ngày nay, cử nhân Tài chính – Ngân hàng làm <b>Thẩm định tín dụng, Quản lý gia sản, Phân tích đầu tư chứng khoán, Tài chính doanh nghiệp, Quản trị rủi ro và Fintech</b>.
+                            </div>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200">
+                            <div class="font-bold text-rose-700">❌ Lầm tưởng 2: "Phải giỏi Toán siêu đẳng mới học được ngành Tài chính?"</div>
+                            <div class="text-slate-700 text-xs sm:text-sm mt-1 leading-relaxed">
+                                <b>✅ Sự thật:</b> Bạn không cần giải phương trình vi phân phức tạp khi đi làm. Ngành này cần <b>tư duy logic, khả năng đọc hiểu tỷ lệ % và phân tích ý nghĩa đằng sau con số</b> (bằng Excel, Python, BI) kết hợp kỹ năng giao tiếp.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phần 2: Tổ hợp xét tuyển & Các chuyên ngành hẹp -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2.5">
+                        <h3 class="font-extrabold text-[#0f2547] text-base">
+                            📝 2. Các Tổ Hợp Môn Xét Tuyển Phổ Biến
+                        </h3>
+                        <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700">
+                            <li>• <b class="mono text-[#0f2547]">A00:</b> Toán – Vật lí – Hóa học</li>
+                            <li>• <b class="mono text-[#0f2547]">A01:</b> Toán – Vật lí – Tiếng Anh</li>
+                            <li>• <b class="mono text-[#0f2547]">D01:</b> Toán – Ngữ văn – Tiếng Anh</li>
+                            <li>• <b class="mono text-[#0f2547]">D07:</b> Toán – Hóa học – Tiếng Anh</li>
+                            <li class="text-emerald-700 font-semibold pt-1">💡 Lưu ý: Hầu hết các trường đại học hiện nay đều xét kết hợp chứng chỉ Tiếng Anh quốc tế (IELTS/TOEFL) và điểm thi Đánh giá năng lực.</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2.5">
+                        <h3 class="font-extrabold text-[#0f2547] text-base">
+                            🧭 3. Các Chuyên Ngành Hẹp Triển Vọng
+                        </h3>
+                        <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700">
+                            <li>• <b>Ngân hàng Số & Fintech:</b> Ứng dụng AI, Blockchain, thanh toán số vào tài chính.</li>
+                            <li>• <b>Tài chính Doanh nghiệp (Corporate Finance):</b> Quản trị dòng tiền, gọi vốn, M&A.</li>
+                            <li>• <b>Đầu tư Chứng khoán & Quản lý Quỹ:</b> Phân tích cổ phiếu, trái phiếu, danh mục đầu tư.</li>
+                            <li>• <b>Bảo hiểm & Quản trị Rủi ro:</b> Định phí bảo hiểm, kiểm soát an toàn tài chính.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Phần 3: Lộ trình chuẩn bị từ năm nhất đại học -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 sm:p-5">
+                    <h3 class="font-extrabold text-emerald-900 text-base mb-2">
+                        🚀 4. Lộ Trình Trang Bị Kỹ Năng Từ Năm Nhất Đại Học
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+                        <div class="bg-white p-3 rounded-xl border border-emerald-200">
+                            <b class="text-[#0f2547]">Năm 1 – Năm 2:</b><br>
+                            Thành thạo <b>Excel tài chính</b>, tiếng Anh chuyên ngành và tham gia các CLB Chứng khoán / Ngân hàng sinh viên.
+                        </div>
+                        <div class="bg-white p-3 rounded-xl border border-emerald-200">
+                            <b class="text-[#0f2547]">Năm 3:</b><br>
+                            Thực tập sớm tại Ngân hàng/Công ty Chứng khoán; tìm hiểu các chứng chỉ quốc tế danh giá như <b>CFA</b> (Đầu tư) hoặc <b>ACCA</b> (Kế toán - Tài chính).
+                        </div>
+                        <div class="bg-white p-3 rounded-xl border border-emerald-200">
+                            <b class="text-[#0f2547]">Năm 4:</b><br>
+                            Hoàn thiện tư duy phản biện, đạo đức nghề nghiệp và xây dựng mạng lưới cố vấn (Mentors) trong ngành.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        function openGuideModal() {
+            audio.playClick();
+            document.getElementById('guideModal').classList.remove('hidden');
+        }
+
+        function closeGuideModal() {
+            audio.playClick();
+            document.getElementById('guideModal').classList.add('hidden');
+        }
+
+        // Khởi tạo nội dung Cẩm nang cho cả Modal và Tab trong trang Tổng kết
+        window.onload = function () {
+            document.getElementById('modalGuideContent').innerHTML = GUIDE_HTML;
+            document.getElementById('inlineGuideContent').innerHTML = GUIDE_HTML;
+            updateTopHUD();
+        };
+
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('screenSummary').classList.contains('hidden')) {
+                drawRadarChart();
+            }
+        });
+    </script>
+</body>
+</html>
